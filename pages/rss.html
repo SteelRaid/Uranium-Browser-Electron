@@ -1,0 +1,74 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>RSS reader</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="rss" data-size="28"></span>RSS reader</h1>
+<p class="muted">Paste a feed address, or open a site and use the RSS button in the privacy
+shield when the site advertises a feed. Feeds are fetched directly by your browser.</p>
+<div class="toolbar">
+  <input type="text" id="feed-url" placeholder="https://example.com/feed.xml" style="flex:1;min-width:280px">
+  <button class="btn primary" id="load">Load feed</button>
+  <span class="muted" id="status"></span>
+</div>
+<div class="toolbar" id="saved"></div>
+<h2 id="feed-title"></h2>
+<div id="items"></div>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let savedFeeds = [];
+try { savedFeeds = JSON.parse(localStorage.getItem('goose-feeds') || '[]'); } catch { savedFeeds = []; }
+function renderSaved() {
+  const el = $('saved');
+  el.innerHTML = '';
+  for (const f of savedFeeds) {
+    const b = document.createElement('button');
+    b.className = 'btn small';
+    b.textContent = f;
+    b.onclick = () => { $('feed-url').value = f; load(); };
+    el.appendChild(b);
+  }
+}
+async function load() {
+  const url = $('feed-url').value.trim();
+  if (!url) return;
+  $('status').textContent = 'Loading...';
+  const res = await gooseInternal.action('rss:fetch', url);
+  if (!res || !res.ok) {
+    $('status').textContent = 'Failed: ' + ((res && res.error) || 'unknown');
+    return;
+  }
+  $('status').textContent = res.feed.items.length + ' items';
+  $('feed-title').textContent = res.feed.title;
+  if (!savedFeeds.includes(url)) {
+    savedFeeds.unshift(url);
+    savedFeeds = savedFeeds.slice(0, 12);
+    localStorage.setItem('goose-feeds', JSON.stringify(savedFeeds));
+    renderSaved();
+  }
+  const list = $('items');
+  list.innerHTML = '';
+  for (const item of res.feed.items) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.style.alignItems = 'flex-start';
+    const grow = document.createElement('div');
+    grow.className = 'grow';
+    const t = document.createElement('div');
+    t.className = 't'; t.style.whiteSpace = 'normal'; t.textContent = item.title;
+    const u = document.createElement('div');
+    u.className = 'u'; u.style.whiteSpace = 'normal';
+    u.textContent = [item.date, item.summary].filter(Boolean).join(' — ');
+    grow.append(t, u);
+    row.appendChild(grow);
+    row.onclick = () => { if (item.link) nav(item.link, true); };
+    list.appendChild(row);
+  }
+}
+$('load').onclick = load;
+$('feed-url').addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
+gooseInternal.data().then(d => applyTheme(d.settings));
+renderSaved();
+const param = new URLSearchParams(location.search).get('url');
+if (param) { $('feed-url').value = param; load(); }
+</script></body></html>

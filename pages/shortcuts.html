@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Keyboard shortcuts</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="keyboard" data-size="28"></span>Keyboard shortcuts</h1>
+<div class="card"><table id="tbl">
+<tr><th>Action</th><th>Shortcut</th></tr>
+</table></div>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+const rows = [
+  ['New tab', 'Ctrl+T'], ['Close tab', 'Ctrl+W'], ['Reopen closed tab', 'Ctrl+Shift+T'],
+  ['New window', 'Ctrl+N'], ['New incognito window', 'Ctrl+Shift+N'],
+  ['Next / previous tab', 'Ctrl+Tab / Ctrl+Shift+Tab'], ['Jump to tab 1-8 / last tab', 'Ctrl+1..8 / Ctrl+9'],
+  ['Address bar', 'Ctrl+L'], ['Find in page', 'Ctrl+F'], ['Reload', 'Ctrl+R'],
+  ['Back / forward', 'Alt+Left / Alt+Right'], ['Bookmark page', 'Ctrl+D'],
+  ['Print', 'Ctrl+P'], ['Save page', 'Ctrl+S'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'],
+  ['Developer tools', 'Ctrl+Shift+I'], ['Clear browsing data (settings)', 'Ctrl+Shift+Delete'],
+  ['Fullscreen', 'F11'],
+];
+const tbl = document.getElementById('tbl');
+for (const [action, keys] of rows) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${action}</td><td><kbd>${keys}</kbd></td>`;
+  tbl.appendChild(tr);
+}
+gooseInternal.data().then(d => applyTheme(d.settings));
+</script></body></html>

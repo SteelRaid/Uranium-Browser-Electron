@@ -1,0 +1,317 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Import browser data</title>
+<link rel="stylesheet" href="internal.css">
+<style>
+.hidden{display:none !important}
+.src-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:16px 0}
+.src-card{background:var(--bg2);border:2px solid var(--bg3);border-radius:14px;padding:16px;cursor:pointer}
+.src-card:hover{border-color:var(--bg4)}
+.src-card.sel{border-color:var(--accent)}
+.src-card .nm{font-size:16px;font-weight:600;display:flex;align-items:center;gap:9px}
+.src-card .nm .ic{color:var(--accent)}
+.src-card .pf{color:var(--fg2);font-size:13.5px;margin-top:4px}
+.src-card .pth{color:var(--fg3);font-size:12px;margin-top:6px;word-break:break-all}
+.item-row{display:flex;align-items:flex-start;gap:12px;padding:12px 4px;border-bottom:1px solid var(--bg3)}
+.item-row .ic{color:var(--accent);margin-top:2px;flex:none}
+.item-row .grow{flex:1;min-width:0}
+.item-row .t{font-size:15px}
+.item-row .n{color:var(--fg3);font-size:13px;line-height:1.55;margin-top:2px}
+.item-row .cnt{font-size:14px;color:var(--fg2);flex:none;min-width:90px;text-align:right}
+.item-row .st{flex:none;min-width:110px;text-align:right;font-size:13px;color:var(--fg3)}
+.ext-row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--bg3)}
+.ext-row .grow{flex:1;min-width:0}
+.ext-row .t{font-size:14.5px}
+.ext-row .u{color:var(--fg3);font-size:12.5px;line-height:1.5}
+table.results td.num,table.results th.num{text-align:right}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--bg4);
+  border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style></head><body><main class="wide">
+<h1><span data-icon="download" data-size="26"></span> Import browser data</h1>
+<p class="muted">Bring your bookmarks, history, passwords, cookies, addresses, payment
+cards and search engines over from Chrome, Edge, Brave, Opera, Vivaldi, Chromium or
+Firefox profiles found on this computer.</p>
+
+<div class="notice"><span class="ic" data-icon="shield-check" data-size="20"></span>
+<div><b>Private and local.</b> Import reads the other browser's profile files directly
+on this computer. Nothing is uploaded anywhere. Source files are copied to a temporary
+folder first and are never modified. Passwords and cookies are decrypted with your
+Windows account key (DPAPI) and re-encrypted into Uranium's vault. Card CVV codes are
+never imported or stored.</div></div>
+
+<div class="notice"><span class="ic" data-icon="alert" data-size="20"></span>
+<div><b>Close the other browser first.</b> If Chrome (or Edge/Brave/Firefox) is still
+running, its databases are locked and the import may miss your most recent data or fail
+for some items.</div></div>
+
+<section class="card"><h2>1. Choose a browser profile</h2>
+<div id="sources"><p class="muted">Looking for browser profiles on this computer...</p></div>
+<div class="toolbar">
+<button class="btn" id="pick-folder"><span data-icon="folder" data-size="16"></span>
+Choose a profile folder manually</button>
+<button class="btn" id="rescan"><span data-icon="refresh-ccw" data-size="16"></span>
+Scan again</button>
+<span class="muted" id="detect-status"></span></div></section>
+
+<section class="card hidden" id="preview-card"><h2>2. Choose what to import</h2>
+<p class="muted" id="preview-head"></p>
+<p class="muted" id="key-note"></p>
+<div id="items"></div>
+<div id="ext-box" class="hidden"><h3>Extensions found</h3>
+<p class="muted">Extensions cannot be copied from the Chrome Web Store: the packages are
+signed and tied to that browser. Install them from a .crx or .zip file on the
+<a href="#" id="ext-link">Extensions page</a> instead. Unpacked (developer) extensions
+can be copied into Uranium directly.</p>
+<div id="ext-list"></div></div>
+<div id="pw-hosts" class="hidden"><h3>Saved logins found</h3>
+<p class="muted" id="pw-hosts-list"></p></div>
+<div class="toolbar">
+<button class="btn primary" id="import-btn">Import selected</button>
+<span class="muted" id="import-status"></span></div></section>
+
+<section class="card hidden" id="results-card"><h2>Import results</h2>
+<div id="results"></div>
+<div class="toolbar">
+<button class="btn" onclick="nav('uranium://bookmarks')">View bookmarks</button>
+<button class="btn" onclick="nav('uranium://history')">View history</button>
+<button class="btn" onclick="nav('uranium://passwords')">View passwords</button>
+</div></section>
+
+<section class="card"><h2>Import from a file instead</h2>
+<p class="muted">If a browser's passwords use app-bound encryption, or you are moving
+from another computer, export from that browser and import the file: bookmarks as
+JSON/HTML, passwords as CSV (Chrome: Settings, Autofill, Password Manager, Export;
+Firefox: about:logins, Export logins).</p>
+<div class="toolbar">
+<button class="btn" id="import-bookmarks-file">Import bookmarks file (JSON/HTML)</button>
+<button class="btn" id="import-passwords-file">Import passwords CSV</button>
+<span class="muted" id="file-status"></span></div></section>
+</main>
+<script src="../icons.js"></script><script src="internal.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const ITEM_META = {
+  bookmarks: ['bookmark', 'Bookmarks'],
+  history: ['history', 'History'],
+  passwords: ['key', 'Passwords'],
+  cookies: ['cookie', 'Cookies (stay signed in to sites)'],
+  addresses: ['map-pin', 'Addresses'],
+  cards: ['database', 'Payment cards (never CVV)'],
+  search: ['search', 'Search engines / keyword searches'],
+  extensions: ['puzzle', 'Extensions (list only)'],
+  tabs: ['layers', 'Open tabs from last session'],
+};
+const ITEM_ORDER = Object.keys(ITEM_META);
+let sources = [];
+let selected = null;
+let preview = null;
+
+function renderSources() {
+  const box = $('sources');
+  box.innerHTML = '';
+  if (!sources.length) {
+    box.innerHTML = '<p class="muted">No Chrome, Edge, Brave, Opera, Vivaldi, ' +
+      'Chromium or Firefox profile was found in the usual places. Use ' +
+      '"Choose a profile folder manually" and pick the folder that contains ' +
+      'Bookmarks and History (Chrome-family) or places.sqlite (Firefox).</p>';
+    return;
+  }
+  const grid = document.createElement('div');
+  grid.className = 'src-grid';
+  for (const src of sources) {
+    const card = document.createElement('div');
+    card.className = 'src-card' + (selected && selected.id === src.id &&
+      selected.profilePath === src.profilePath ? ' sel' : '');
+    const available = ITEM_ORDER.filter(i => src.items && src.items[i])
+      .map(i => ITEM_META[i][1].split(' (')[0].toLowerCase());
+    card.innerHTML =
+      '<div class="nm"><span class="ic">' + icon('globe', 20) + '</span></div>' +
+      '<div class="pf"></div><div class="pf avail"></div><div class="pth"></div>';
+    card.querySelector('.nm').append(document.createTextNode(src.browser));
+    card.querySelector('.pf').textContent = 'Profile: ' + src.profileName;
+    card.querySelector('.avail').textContent = available.length
+      ? 'Has: ' + available.join(', ') : 'No importable data found';
+    card.querySelector('.pth').textContent = src.profilePath;
+    card.onclick = () => selectSource(src);
+    grid.appendChild(card);
+  }
+  box.appendChild(grid);
+}
+
+async function detect() {
+  $('detect-status').textContent = 'Scanning...';
+  sources = await gooseInternal.action('import:detect') || [];
+  $('detect-status').textContent = sources.length
+    ? sources.length + ' profile(s) found.' : '';
+  renderSources();
+  if (sources.length && !selected) selectSource(sources[0]);
+}
+
+async function selectSource(src) {
+  selected = src;
+  renderSources();
+  $('preview-card').classList.remove('hidden');
+  $('preview-head').innerHTML = '<span class="spin"></span> Reading ' +
+    esc(src.browser) + ' profile "' + esc(src.profileName) + '"...';
+  $('items').innerHTML = '';
+  $('results-card').classList.add('hidden');
+  preview = await gooseInternal.action('import:preview', src);
+  renderPreview();
+}
+
+function renderPreview() {
+  if (!preview || !preview.ok) {
+    $('preview-head').textContent = 'Could not read that profile.';
+    return;
+  }
+  $('preview-head').textContent = preview.browser + ' — profile "' +
+    preview.profileName + '" (' + preview.profilePath + ')';
+  $('key-note').textContent = preview.keyNote || '';
+  const box = $('items');
+  box.innerHTML = '';
+  for (const item of ITEM_ORDER) {
+    const info = preview.items[item] || { count: 0, supported: false };
+    const [ic, label] = ITEM_META[item];
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.id = 'row-' + item;
+    const canImport = info.supported && info.count > 0;
+    row.innerHTML =
+      '<input type="checkbox" id="chk-' + item + '"' +
+        (canImport && item !== 'tabs' ? ' checked' : '') +
+        (canImport ? '' : ' disabled') + '>' +
+      '<span class="ic">' + icon(ic, 20) + '</span>' +
+      '<div class="grow"><div class="t"></div><div class="n"></div></div>' +
+      '<div class="cnt"></div><div class="st" id="st-' + item + '"></div>';
+    row.querySelector('.t').textContent = label;
+    row.querySelector('.n').textContent = info.note || '';
+    row.querySelector('.cnt').textContent = info.available === false
+      ? 'not present'
+      : info.count + (info.supported ? ' found' : ' found (unsupported)');
+    box.appendChild(row);
+  }
+  // Extensions list with copy buttons for unpacked ones.
+  const exts = preview.extensions || [];
+  $('ext-box').classList.toggle('hidden', !exts.length);
+  const extList = $('ext-list');
+  extList.innerHTML = '';
+  for (const ext of exts) {
+    const row = document.createElement('div');
+    row.className = 'ext-row';
+    row.innerHTML = '<span class="ic" style="color:var(--accent)">' +
+      icon('puzzle', 20) + '</span>' +
+      '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+    row.querySelector('.t').textContent =
+      ext.name + (ext.version ? '  v' + ext.version : '');
+    row.querySelector('.u').textContent = ext.note || '';
+    if (ext.unpackedPath) {
+      const btn = document.createElement('button');
+      btn.className = 'btn small';
+      btn.textContent = 'Copy into Uranium';
+      btn.onclick = async () => {
+        btn.disabled = true;
+        btn.textContent = 'Copying...';
+        const r = await gooseInternal.action('import:install-extension',
+          { path: ext.unpackedPath });
+        btn.textContent = r && r.ok ? 'Copied into Uranium' : 'Failed';
+        if (r && !r.ok) alert(r.error || 'Copy failed');
+      };
+      row.appendChild(btn);
+    }
+    extList.appendChild(row);
+  }
+  const hosts = preview.passwordHosts || [];
+  $('pw-hosts').classList.toggle('hidden', !hosts.length);
+  if (hosts.length) $('pw-hosts-list').textContent = hosts.join(', ');
+  $('import-btn').disabled = false;
+  $('import-status').textContent = '';
+}
+
+async function runImport() {
+  if (!selected || !preview) return;
+  const btn = $('import-btn');
+  btn.disabled = true;
+  const results = {};
+  for (const item of ITEM_ORDER) {
+    const chk = $('chk-' + item);
+    if (!chk || !chk.checked) continue;
+    const st = $('st-' + item);
+    st.innerHTML = '<span class="spin"></span> importing';
+    $('import-status').textContent = 'Importing ' + ITEM_META[item][1] + '...';
+    const items = {};
+    items[item] = true;
+    // One IPC call per item so progress is real, not decorative.
+    const run = await gooseInternal.action('import:run',
+      { source: selected, items });
+    const r = run && run.results && run.results[item];
+    results[item] = r || { imported: 0, skipped: 0, failed: 1, note: 'No result' };
+    st.textContent = r
+      ? r.imported + ' imported' + (r.partial ? ', ' + r.partial + ' partial' : '')
+      : 'failed';
+  }
+  $('import-status').textContent = 'Done.';
+  renderResults(results);
+  btn.disabled = false;
+}
+
+function renderResults(results) {
+  const card = $('results-card');
+  card.classList.remove('hidden');
+  const box = $('results');
+  let html = '<table class="results"><tr><th>Item</th>' +
+    '<th class="num">Imported</th><th class="num">Skipped</th>' +
+    '<th class="num">Partial</th><th class="num">Failed</th></tr>';
+  const notes = [];
+  for (const item of ITEM_ORDER) {
+    const r = results[item];
+    if (!r) continue;
+    const imported = item === 'extensions' && r.listed != null
+      ? r.listed + ' listed' : r.imported;
+    html += '<tr><td>' + esc(ITEM_META[item][1]) + '</td>' +
+      '<td class="num">' + esc(String(imported)) + '</td>' +
+      '<td class="num">' + (r.skipped || 0) + '</td>' +
+      '<td class="num">' + (r.partial || 0) + '</td>' +
+      '<td class="num">' + (r.failed || 0) + '</td></tr>';
+    if (r.note) notes.push(ITEM_META[item][1] + ': ' + r.note);
+  }
+  html += '</table>';
+  box.innerHTML = html;
+  for (const note of notes) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = note;
+    box.appendChild(p);
+  }
+  card.scrollIntoView({ behavior: 'smooth' });
+}
+
+$('import-btn').onclick = runImport;
+$('rescan').onclick = () => { selected = null; detect(); };
+$('pick-folder').onclick = async () => {
+  const r = await gooseInternal.action('import:pick-folder');
+  if (r && r.ok && r.sources && r.sources.length) {
+    for (const s of r.sources) {
+      if (!sources.some(x => x.profilePath === s.profilePath)) sources.push(s);
+    }
+    renderSources();
+    selectSource(r.sources[0]);
+  } else if (r && r.error) {
+    $('detect-status').textContent = r.error;
+  }
+};
+$('ext-link').onclick = (e) => { e.preventDefault(); nav('uranium://extensions'); };
+$('import-bookmarks-file').onclick = async () => {
+  const r = await gooseInternal.action('v3:import-bookmarks-file');
+  $('file-status').textContent = r && r.ok
+    ? 'Imported ' + r.added + ' bookmarks.'
+    : (r && r.error ? 'Failed: ' + r.error : '');
+};
+$('import-passwords-file').onclick = async () => {
+  const r = await gooseInternal.action('v3:import-passwords-csv');
+  $('file-status').textContent = r && r.ok
+    ? 'Imported ' + r.added + ' passwords.'
+    : (r && r.error ? 'Failed: ' + r.error : '');
+};
+gooseInternal.data().then(d => applyTheme(d.settings));
+detect();
+paintIcons();
+</script></body></html>

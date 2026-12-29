@@ -1,0 +1,202 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Privacy dashboard</title>
+<link rel="stylesheet" href="internal.css"></head><body><main class="wide">
+<h1><span data-icon="shield-check" data-size="28"></span>Privacy dashboard</h1>
+<p class="muted">Uranium Browser blocks trackers, strips tracking parameters, upgrades to HTTPS,
+protects against fingerprinting and leaks, and encrypts DNS by default. This is strong
+everyday privacy — it is <b>not</b> Tor and not a VPN: your IP address is still visible to
+sites you visit.</p>
+
+<div class="grid" id="stats"></div>
+
+<div class="card">
+  <h2>Blocking and tracking</h2>
+  <label class="switch"><span>Block trackers and ads<span class="hint" id="blocklist-hint">Built-in domain list</span></span>
+    <input type="checkbox" id="adblock"></label>
+  <label class="switch"><span>Custom blocklist URL (EasyList format)<span class="hint">Only ||domain^ rules are imported and cached on disk. Leave empty for built-in list only.</span></span>
+    <span style="display:flex;gap:8px"><input type="text" id="blocklist-url" placeholder="https://example.com/easylist.txt" style="min-width:260px">
+    <button class="btn small" id="blocklist-update">Update</button></span></label>
+  <p class="muted" id="blocklist-status"></p>
+  <label class="switch"><span>Third-party cookies<span class="hint">Tracking: block cookies from known tracker domains. All: block every cross-site cookie (may break some logins and embeds).</span></span>
+    <select id="tp-cookies">
+      <option value="tracking">Block tracking cookies</option>
+      <option value="all">Block all third-party</option>
+      <option value="off">Allow all</option>
+    </select></label>
+  <label class="switch"><span>Strip tracking parameters<span class="hint">Removes utm_*, fbclid, gclid and similar from addresses you open</span></span>
+    <input type="checkbox" id="strip-params"></label>
+  <label class="switch"><span>Send Do Not Track + Global Privacy Control<span class="hint">DNT: 1 and Sec-GPC: 1 headers on every request</span></span>
+    <input type="checkbox" id="dnt"></label>
+  <label class="switch"><span>Referrer policy<span class="hint">Strict: cross-site requests only reveal the origin, never the full page address</span></span>
+    <select id="referrer">
+      <option value="strict">Strict origin</option>
+      <option value="none">Send no referrer</option>
+      <option value="default">Browser default</option>
+    </select></label>
+  <label class="switch"><span>Search suggestions<span class="hint">Off by default: suggestions send your keystrokes to the search engine as you type</span></span>
+    <input type="checkbox" id="suggestions"></label>
+</div>
+
+<div class="card">
+  <h2>Connection security</h2>
+  <label class="switch"><span>HTTPS-Only mode<span class="hint">Upgrades http:// to https:// and warns instead of silently loading insecure pages. Local network addresses are exempt.</span></span>
+    <input type="checkbox" id="https-only"></label>
+  <label class="switch"><span>Safe-browsing-lite<span class="hint">Local blocklist of known phishing/test domains with a warning page. Not Google Safe Browsing.</span></span>
+    <input type="checkbox" id="safe-browsing"></label>
+  <label class="switch"><span>Encrypted DNS (DNS-over-HTTPS)<span class="hint" id="doh-hint">Restart the browser to apply changes</span></span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="doh-mode">
+        <option value="automatic">Automatic</option>
+        <option value="secure">Secure only</option>
+        <option value="off">Off</option>
+      </select>
+      <select id="doh-provider">
+        <option value="cloudflare">Cloudflare 1.1.1.1</option>
+        <option value="google">Google 8.8.8.8</option>
+        <option value="quad9">Quad9</option>
+        <option value="adguard">AdGuard</option>
+        <option value="custom">Custom URL</option>
+      </select>
+      <input type="text" id="doh-custom" placeholder="https://dns.example/dns-query" style="min-width:220px">
+    </span></label>
+  <label class="switch"><span>WebRTC IP leak protection<span class="hint">Stops WebRTC revealing your local/public IP outside the proxy. Restart to apply. Default may affect some video-call quality.</span></span>
+    <select id="webrtc">
+      <option value="disable_non_proxied_udp">Protect (recommended)</option>
+      <option value="default_public_interface_only">Public interface only</option>
+      <option value="default">Off (browser default)</option>
+    </select></label>
+</div>
+
+<div class="card">
+  <h2>Fingerprinting and permissions</h2>
+  <label class="switch"><span>Fingerprint protection<span class="hint">Canvas noise, normalised hardware/screen values, generic WebGL identity. Reduces uniqueness; may break some sites — disable per site from the shield in the address bar.</span></span>
+    <input type="checkbox" id="fingerprint"></label>
+  <label class="switch"><span>Site permissions default<span class="hint">For camera, microphone, location and notifications when a site has no saved choice</span></span>
+    <select id="perm-default">
+      <option value="ask">Ask me</option>
+      <option value="deny">Block by default</option>
+      <option value="allow">Allow by default</option>
+    </select></label>
+  <label class="switch"><span>Block media autoplay<span class="hint">Videos need a click before playing with sound. Restart to apply.</span></span>
+    <input type="checkbox" id="autoplay"></label>
+  <div class="toolbar">
+    <button class="btn" onclick="nav('uranium://settings')"><span data-icon="settings" data-size="15"></span>Site permissions</button>
+    <button class="btn" onclick="nav('uranium://passwords')"><span data-icon="key" data-size="15"></span>Passwords</button>
+    <button class="btn" onclick="nav('uranium://extensions')"><span data-icon="puzzle" data-size="15"></span>Extensions</button>
+    <button class="btn" onclick="nav('uranium://network')"><span data-icon="wifi" data-size="15"></span>Network and DNS</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Containers</h2>
+  <p class="muted">Container windows keep cookies and storage completely separate — use Banking
+  for your bank so shopping trackers can never see it. Open one from the menu, or right-click
+  a link or tab and choose Open in Container.</p>
+  <div class="toolbar" id="containers"></div>
+</div>
+
+<div class="card">
+  <h2>Clear data</h2>
+  <label class="switch"><span>Clear cookies and site data on exit</span><input type="checkbox" id="exit-cookies"></label>
+  <label class="switch"><span>Clear cache on exit</span><input type="checkbox" id="exit-cache"></label>
+  <label class="switch"><span>Clear history on exit</span><input type="checkbox" id="exit-history"></label>
+  <div class="toolbar">
+    <button class="btn danger" id="clear-all"><span data-icon="trash" data-size="15"></span>Clear all browsing data now</button>
+    <button class="btn" id="reset-stats">Reset privacy counters</button>
+    <span class="muted" id="clear-status"></span>
+  </div>
+  <h2 style="margin-top:20px">Top blocked domains</h2>
+  <div id="top-domains"><p class="muted">Nothing blocked yet.</p></div>
+</div>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const set = (patch) => gooseInternal.setSettings(patch);
+function statCard(ic, value, label, sub) {
+  return '<div class="ext-card"><div class="ext-head"><span class="ext-ic">' + icon(ic, 30) +
+    '</span><div><div class="ext-name" style="font-size:24px">' + value + '</div>' +
+    '<div class="ext-meta">' + label + (sub ? ' · ' + sub : '') + '</div></div></div></div>';
+}
+gooseInternal.data().then(d => {
+  applyTheme(d.settings);
+  const s = d.settings, st = d.privacyStats || { trackers: 0, cookies: 0, params: 0, httpsUpgrades: 0, today: {} };
+  $('stats').innerHTML =
+    statCard('shield-check', st.trackers, 'Trackers blocked', (st.today.trackers || 0) + ' today') +
+    statCard('cookie', st.cookies, 'Tracking cookies blocked', (st.today.cookies || 0) + ' today') +
+    statCard('eye-off', st.params, 'Tracking parameters stripped', '') +
+    statCard('lock', st.httpsUpgrades, 'HTTPS upgrades', '');
+  $('blocklist-hint').textContent = 'Built-in list: ' + d.blocklistSize.toLocaleString() +
+    ' tracker/ad domains' + (d.extraBlockCount ? ' (including ' + d.extraBlockCount.toLocaleString() + ' from your custom list)' : '') +
+    '. A domain list, not a full uBlock Origin filter engine.';
+  $('adblock').checked = !!s.adblock;
+  $('blocklist-url').value = s.blocklistUrl || '';
+  $('tp-cookies').value = s.thirdPartyCookies || 'tracking';
+  $('strip-params').checked = s.stripTrackingParams !== false;
+  $('dnt').checked = s.dntGpc !== false;
+  $('referrer').value = s.referrerPolicy || 'strict';
+  $('suggestions').checked = !!s.searchSuggestions;
+  $('https-only').checked = s.httpsOnly !== false;
+  $('safe-browsing').checked = s.safeBrowsing !== false;
+  $('doh-mode').value = s.dohMode || 'automatic';
+  $('doh-provider').value = s.dohProvider || 'cloudflare';
+  $('doh-custom').value = s.dohCustom || '';
+  if (d.dohApplied) $('doh-hint').textContent = 'Currently active: ' + d.dohApplied.mode +
+    (d.dohApplied.template ? ' via ' + d.dohApplied.template : '') + '. Restart the browser to apply changes.';
+  $('webrtc').value = s.webrtcPolicy || 'disable_non_proxied_udp';
+  $('fingerprint').checked = s.fingerprintProtection !== false;
+  $('perm-default').value = s.permissionDefault || 'ask';
+  $('autoplay').checked = s.autoplayBlock !== false;
+  $('exit-cookies').checked = !!s.clearOnExitCookies;
+  $('exit-cache').checked = !!s.clearOnExitCache;
+  $('exit-history').checked = !!s.clearOnExitHistory;
+  const cont = $('containers');
+  for (const c of d.containers || []) {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.innerHTML = '<span style="width:11px;height:11px;border-radius:50%;background:' + c.color + ';display:inline-block"></span>';
+    b.appendChild(document.createTextNode(c.name + ' container'));
+    b.onclick = () => gooseInternal.action('privacy:container', c.name).catch(() => {});
+    cont.appendChild(b);
+  }
+  const top = (d.privacyStats && d.privacyStats.topDomains) || [];
+  if (top.length) {
+    $('top-domains').innerHTML = '<table><tr><th>Domain</th><th>Blocked</th></tr>' +
+      top.map(t => '<tr><td>' + esc(t.domain) + '</td><td>' + t.count + '</td></tr>').join('') + '</table>';
+  }
+});
+$('adblock').onchange = e => set({ adblock: e.target.checked });
+$('blocklist-update').onclick = async () => {
+  set({ blocklistUrl: $('blocklist-url').value.trim() });
+  $('blocklist-status').textContent = 'Updating...';
+  const res = await gooseInternal.action('privacy:refresh-blocklist');
+  $('blocklist-status').textContent = res && res.ok
+    ? 'Custom list loaded: ' + res.count.toLocaleString() + ' extra domains.'
+    : 'Update failed: ' + ((res && res.error) || 'unknown') ;
+};
+$('tp-cookies').onchange = e => set({ thirdPartyCookies: e.target.value });
+$('strip-params').onchange = e => set({ stripTrackingParams: e.target.checked });
+$('dnt').onchange = e => set({ dntGpc: e.target.checked });
+$('referrer').onchange = e => set({ referrerPolicy: e.target.value });
+$('suggestions').onchange = e => set({ searchSuggestions: e.target.checked });
+$('https-only').onchange = e => set({ httpsOnly: e.target.checked });
+$('safe-browsing').onchange = e => set({ safeBrowsing: e.target.checked });
+$('doh-mode').onchange = e => set({ dohMode: e.target.value });
+$('doh-provider').onchange = e => set({ dohProvider: e.target.value });
+$('doh-custom').onchange = e => set({ dohCustom: e.target.value.trim() });
+$('webrtc').onchange = e => set({ webrtcPolicy: e.target.value });
+$('fingerprint').onchange = e => set({ fingerprintProtection: e.target.checked });
+$('perm-default').onchange = e => set({ permissionDefault: e.target.value });
+$('autoplay').onchange = e => set({ autoplayBlock: e.target.checked });
+$('exit-cookies').onchange = e => set({ clearOnExitCookies: e.target.checked });
+$('exit-cache').onchange = e => set({ clearOnExitCache: e.target.checked });
+$('exit-history').onchange = e => set({ clearOnExitHistory: e.target.checked });
+$('clear-all').onclick = async () => {
+  await gooseInternal.action('data:clear', { range: 'all', what: { history: true, cookies: true, cache: true } });
+  $('clear-status').textContent = 'All browsing data cleared.';
+};
+$('reset-stats').onclick = async () => {
+  await gooseInternal.action('privacy:reset-stats');
+  location.reload();
+};
+</script></body></html>

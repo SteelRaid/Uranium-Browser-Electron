@@ -1,0 +1,167 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>VPN</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="shield" data-size="26"></span> VPN</h1>
+<div class="notice"><span data-icon="info" data-size="19"></span>
+<div><b>Honest note:</b> Urban VPN and similar services are proprietary — their apps, servers
+and accounts belong to them, so Uranium Browser cannot bundle or redistribute them (and will not
+scrape the Chrome Web Store). Two real options work here: <b>(1)</b> install the real VPN
+extension yourself from its .crx file (guide below) — Uranium includes a
+<code>chrome.proxy</code> compatibility shim so VPN extensions can actually route traffic;
+<b>(2)</b> use this built-in VPN client with your own proxy server or a provider that gives
+you SOCKS5/HTTP proxy details. There are no free Uranium VPN servers.</div></div>
+
+<section class="card"><h2>Status</h2>
+<p class="muted" id="status">Loading...</p>
+<div class="toolbar">
+<button class="btn" id="check-ip">Check my IP</button>
+<button class="btn" id="disconnect">Disconnect</button>
+<span class="muted" id="ip-out"></span></div>
+<label class="switch-row"><span>Kill switch
+<span class="hint">If the proxy stops answering, block traffic instead of leaking it direct</span></span>
+<input type="checkbox" id="kill"></label>
+</section>
+
+<section class="card"><h2>Proxy profiles (bring your own server)</h2>
+<div id="profiles"></div>
+<h3>Add profile</h3>
+<div class="field"><label>Name / country label</label>
+<input id="p-name" placeholder="Netherlands (my server)" style="width:60%"></div>
+<div class="field"><label>Type</label>
+<select id="p-scheme"><option value="socks5">SOCKS5</option>
+<option value="socks4">SOCKS4</option><option value="http">HTTP</option>
+<option value="https">HTTPS</option></select></div>
+<div class="field"><label>Host</label><input id="p-host" placeholder="proxy.example.com" style="width:60%"></div>
+<div class="field"><label>Port</label><input id="p-port" type="number" placeholder="1080" style="width:140px"></div>
+<button class="btn primary" id="p-add">Add profile</button>
+<p class="muted">Providers such as Mullvad, Proton VPN (paid plans), Windscribe and many VPS
+hosts give you SOCKS5 details you can paste here. Username/password proxy auth uses the
+browser sign-in prompt when the proxy asks.</p>
+</section>
+
+<section class="card"><h2>WireGuard configs</h2>
+<p class="muted">Import a .conf file to inspect it here. A real WireGuard tunnel runs at
+operating-system level, so Uranium cannot create one inside the browser: install the official
+WireGuard app, import the same file there, and connect — then all apps including Uranium use
+the tunnel. On Linux with wg-quick installed: <code>sudo wg-quick up yourfile.conf</code>.</p>
+<button class="btn" id="wg-import">Import .conf file</button>
+<div id="wg-list"></div>
+</section>
+
+<section class="card"><h2>Install the real Urban VPN extension yourself</h2>
+<ol>
+<li>On your PC, open Chrome or Edge and install Urban VPN from its official store listing,
+or download the extension package (.crx) using a tool you trust. Uranium does not provide the file.</li>
+<li>In Uranium Browser, open <a href="#" onclick="nav('uranium://extensions');return false">Extensions</a>
+and click <b>Install from file (.crx / .zip / .xpi)</b>, then pick the file.</li>
+<li>Uranium detects the extension's <code>proxy</code> permission and loads it with the
+<code>chrome.proxy</code> shim, so its connect button can route Uranium traffic.</li>
+<li>Sign in with your Urban account / free tier inside the extension popup.</li>
+<li>If Urban blocks non-Chrome browsers or requires its own app, that is their service
+decision and Uranium cannot override it.</li>
+</ol>
+<p class="muted">Other real VPN extensions you can install the same way (obtain the files
+yourself from their official listings): Browsec, Proton VPN, Windscribe, TunnelBear.
+Compatibility varies because Electron supports a subset of Chrome extension APIs.</p>
+</section>
+</main>
+<script src="../icons.js"></script><script src="internal.js"></script>
+<script>
+let V3 = {}, BUILTIN = {};
+const $ = id => document.getElementById(id);
+async function saveVpn(vpn) {
+  V3.vpn = vpn;
+  await gooseInternal.action('v3:set', { key: 'vpn', value: vpn });
+}
+function render() {
+  const vpn = V3.vpn || { profiles: [], activeId: null };
+  const active = (vpn.profiles || []).find(p => p.id === vpn.activeId);
+  $('status').textContent = active
+    ? 'Connected via profile "' + active.name + '" (' + active.scheme + '://' +
+      active.host + ':' + active.port + ').'
+    : 'Not connected. Traffic uses your normal connection / system proxy settings.';
+  $('kill').checked = !!vpn.killSwitch;
+  const box = $('profiles'); box.innerHTML = '';
+  if (!(vpn.profiles || []).length) {
+    box.innerHTML = '<p class="muted">No profiles yet. Add your proxy server below.</p>';
+  }
+  (vpn.profiles || []).forEach(p => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+    row.querySelector('.t').textContent = p.name + (p.id === vpn.activeId ? ' (connected)' : '');
+    row.querySelector('.u').textContent = p.scheme + '://' + p.host + ':' + p.port;
+    const lat = document.createElement('button'); lat.className = 'btn small';
+    lat.textContent = 'Test latency';
+    lat.onclick = async () => {
+      lat.textContent = 'Testing...';
+      const r = await gooseInternal.action('v3:vpn-latency', { host: p.host, port: p.port });
+      lat.textContent = r && r.ok ? r.ms + ' ms' : 'Unreachable';
+    };
+    const conn = document.createElement('button'); conn.className = 'btn small primary';
+    conn.textContent = p.id === vpn.activeId ? 'Reconnect' : 'Connect';
+    conn.onclick = async () => {
+      const r = await gooseInternal.action('v3:vpn-connect', p.id);
+      if (r && r.ok) { V3.vpn.activeId = p.id; render(); checkIp(); }
+    };
+    const del = document.createElement('button'); del.className = 'btn small';
+    del.textContent = 'Remove';
+    del.onclick = async () => {
+      if (vpn.activeId === p.id) await gooseInternal.action('v3:vpn-disconnect');
+      vpn.profiles = vpn.profiles.filter(x => x.id !== p.id);
+      if (vpn.activeId === p.id) vpn.activeId = null;
+      await saveVpn(vpn); render();
+    };
+    row.append(lat, conn, del);
+    box.appendChild(row);
+  });
+  const wg = $('wg-list'); wg.innerHTML = '';
+  (vpn.wgConfigs || []).forEach(c => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+    row.querySelector('.t').textContent = c.name;
+    const peer = (c.parsed.peers || [])[0] || {};
+    row.querySelector('.u').textContent =
+      'Address ' + (c.parsed.interface.Address || '?') + ' · Endpoint ' +
+      (peer.Endpoint || '?') + ' · AllowedIPs ' + (peer.AllowedIPs || '?') +
+      ' · DNS ' + (c.parsed.interface.DNS || 'default');
+    wg.appendChild(row);
+  });
+  paintIcons();
+}
+async function checkIp() {
+  $('ip-out').textContent = 'Checking...';
+  const r = await gooseInternal.action('v3:vpn-ip');
+  $('ip-out').textContent = r && r.ok
+    ? 'Public IP: ' + r.ip + ' · Proxy route: ' + r.resolved
+    : 'IP check failed: ' + ((r && r.error) || 'offline');
+}
+$('check-ip').onclick = checkIp;
+$('disconnect').onclick = async () => {
+  await gooseInternal.action('v3:vpn-disconnect');
+  V3.vpn.activeId = null; render();
+};
+$('kill').onchange = async () => {
+  V3.vpn.killSwitch = $('kill').checked;
+  await saveVpn(V3.vpn);
+};
+$('p-add').onclick = async () => {
+  const host = $('p-host').value.trim(), port = Number($('p-port').value);
+  if (!host || !port) { alert('Enter host and port'); return; }
+  const vpn = V3.vpn || { profiles: [] };
+  vpn.profiles = [...(vpn.profiles || []), {
+    id: 'p' + Date.now(), name: $('p-name').value.trim() || host,
+    scheme: $('p-scheme').value, host, port }];
+  await saveVpn(vpn); render();
+};
+$('wg-import').onclick = async () => {
+  const r = await gooseInternal.action('v3:wg-import');
+  if (r && r.ok) {
+    V3.vpn.wgConfigs = [...(V3.vpn.wgConfigs || []), r.entry];
+    render();
+  }
+};
+gooseInternal.data().then(d => {
+  applyTheme(d.settings); V3 = d.v3 || {}; BUILTIN = d.builtinExtensions || {};
+  if (!V3.vpn) V3.vpn = { profiles: [], activeId: null, wgConfigs: [] };
+  render();
+});
+</script></body></html>

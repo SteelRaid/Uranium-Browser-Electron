@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build output and release artefacts (upload releases to GitHub Releases,
+# do not commit them)
+dist/
+*.zip
+*.tar.gz
+*.exe
+*.msi
+*.part*
+*.partial*
+
+# Test output
+test-results.json
+coverage/
+
+# User data / profiles -- never commit a real profile
+uranium-profile/
+goose-profile/
+user-data/
+profile/
+session-backups/
+*.sqlite
+*.sqlite-journal
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Logs and OS/editor noise
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Note: screenshots (*.png in the repo root) are intentionally NOT
+# ignored -- README.md references them.

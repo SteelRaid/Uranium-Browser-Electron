@@ -1,0 +1,42 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Warning</title>
+<link rel="stylesheet" href="internal.css"></head><body><main style="max-width:640px;padding-top:90px">
+<div class="logo" style="color:var(--danger)"><span data-icon="alert" data-size="56"></span></div>
+<h1 id="title" style="justify-content:center;text-align:center">Warning</h1>
+<p class="muted" id="body" style="text-align:center"></p>
+<p class="muted center" id="target" style="word-break:break-all"></p>
+<div class="toolbar" style="justify-content:center;margin-top:30px">
+  <button class="btn primary" id="back">Go back to safety</button>
+  <button class="btn danger" id="proceed">Continue anyway</button>
+</div>
+<p class="muted center" id="note"></p>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const type = params.get('type') || 'phishing';
+const url = params.get('url') || '';
+const error = params.get('error') || '';
+document.getElementById('target').textContent = url;
+if (type === 'https') {
+  document.getElementById('title').textContent = 'Secure connection failed';
+  document.getElementById('body').textContent =
+    'HTTPS-Only mode upgraded this address to HTTPS, but the secure connection failed' +
+    (error ? ' (' + error + ')' : '') +
+    '. The site may not support HTTPS, or something is intercepting the connection. ' +
+    'Continuing over plain HTTP means anyone on the network can read or change the page.';
+  document.getElementById('note').textContent = 'You can turn HTTPS-Only mode off in the privacy dashboard.';
+} else {
+  document.getElementById('title').textContent = 'Deceptive site ahead';
+  document.getElementById('body').textContent =
+    'This address is on Uranium Browser\'s local safe-browsing list of known phishing or ' +
+    'malware test domains. Attackers may try to steal your passwords, money or personal ' +
+    'information. This check uses a small local list, not Google Safe Browsing.';
+  document.getElementById('note').textContent = 'You can turn safe-browsing-lite off in the privacy dashboard.';
+}
+document.getElementById('back').onclick = () => nav('uranium://newtab');
+document.getElementById('proceed').onclick = async () => {
+  await gooseInternal.action('warning:proceed', { type, url });
+};
+gooseInternal.data().then(d => applyTheme(d.settings));
+</script></body></html>

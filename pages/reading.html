@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Reading list</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="bookmark" data-size="28"></span>Reading list</h1>
+<p class="muted">Pages you saved for later. Use the bookmark icon in the address bar to add the current page.</p>
+<div id="list"></div>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+function load() {
+  gooseInternal.data().then(d => {
+    applyTheme(d.settings);
+    const el = document.getElementById('list'); el.innerHTML = '';
+    if (!d.readingList.length) { el.innerHTML = '<p class="muted">Nothing saved yet.</p>'; return; }
+    for (const r of d.readingList) {
+      const row = document.createElement('div'); row.className = 'row';
+      row.style.opacity = r.read ? '0.55' : '1';
+      row.innerHTML = `<img class="fav" src="${faviconFor(r.url)}" onerror="this.remove()">
+        <div class="grow"><div class="t">${esc(r.title)}</div><div class="u">${esc(r.url)}</div></div>
+        <div class="when">${fmtTime(r.time)}</div>`;
+      const toggle = document.createElement('button');
+      toggle.className = 'btn small';
+      toggle.innerHTML = icon(r.read ? 'refresh-ccw' : 'check', 14) + (r.read ? 'Mark unread' : 'Mark read');
+      toggle.onclick = async (e) => {
+        e.stopPropagation();
+        await gooseInternal.action('reading:toggle-read', r.id);
+        load();
+      };
+      const del = document.createElement('button');
+      del.className = 'iconbtn'; del.title = 'Remove'; del.innerHTML = icon('trash', 15);
+      del.onclick = async (e) => {
+        e.stopPropagation();
+        await gooseInternal.action('reading:delete', r.id);
+        load();
+      };
+      row.append(toggle, del);
+      row.onclick = () => nav(r.url);
+      el.appendChild(row);
+    }
+  });
+}
+load();
+</script></body></html>

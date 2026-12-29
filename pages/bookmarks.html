@@ -1,0 +1,85 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Bookmarks</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="star" data-size="28"></span>Bookmarks manager</h1>
+<div class="toolbar">
+  <input type="text" id="search" placeholder="Search bookmarks">
+  <span class="spacer"></span>
+  <button class="btn" id="import"><span data-icon="upload" data-size="15"></span>Import HTML</button>
+  <button class="btn" id="export"><span data-icon="download" data-size="15"></span>Export HTML</button>
+</div>
+<div class="card">
+  <h2>Add bookmark</h2>
+  <div class="toolbar" style="margin:10px 0 0">
+    <input type="text" id="add-title" placeholder="Name" style="flex:1">
+    <input type="text" id="add-url" placeholder="https://example.com" style="flex:2">
+    <input type="text" id="add-folder" placeholder="Folder (optional)" style="flex:1">
+    <button class="btn primary" id="add-btn">Add</button>
+  </div>
+</div>
+<div id="list"></div>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+let all = [];
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const items = all.filter(b => (b.title + b.url + (b.folder || '')).toLowerCase().includes(q));
+  const el = document.getElementById('list'); el.innerHTML = '';
+  if (!items.length) { el.innerHTML = '<p class="muted">No bookmarks yet. Star a page or add one above.</p>'; return; }
+  const folders = [...new Set(items.map(b => b.folder || ''))].sort();
+  for (const folder of folders) {
+    if (folder) {
+      const h = document.createElement('div'); h.className = 'folder-head';
+      h.innerHTML = icon('folder', 16) + esc(folder);
+      el.appendChild(h);
+    }
+    for (const b of items.filter(x => (x.folder || '') === folder)) {
+      const r = document.createElement('div'); r.className = 'row';
+      r.innerHTML = `<img class="fav" src="${faviconFor(b.url)}" onerror="this.remove()">
+        <div class="grow"><div class="t">${esc(b.title)}</div><div class="u">${esc(b.url)}</div></div>`;
+      const edit = document.createElement('button');
+      edit.className = 'iconbtn'; edit.title = 'Edit'; edit.innerHTML = icon('settings', 15);
+      edit.onclick = async (e) => {
+        e.stopPropagation();
+        const title = prompt('Bookmark name', b.title);
+        if (title === null) return;
+        const url = prompt('URL', b.url);
+        if (url === null) return;
+        const folder2 = prompt('Folder', b.folder || '');
+        if (folder2 === null) return;
+        await gooseInternal.action('bookmark:update', { id: b.id, title, url, folder: folder2 });
+        load();
+      };
+      const del = document.createElement('button');
+      del.className = 'iconbtn'; del.title = 'Delete'; del.innerHTML = icon('trash', 15);
+      del.onclick = async (e) => {
+        e.stopPropagation();
+        await gooseInternal.action('bookmark:delete', { id: b.id });
+        load();
+      };
+      r.append(edit, del);
+      r.onclick = () => nav(b.url);
+      el.appendChild(r);
+    }
+  }
+}
+function load() { gooseInternal.data().then(d => { applyTheme(d.settings); all = d.bookmarks; render(); }); }
+load();
+document.getElementById('search').addEventListener('input', render);
+document.getElementById('add-btn').onclick = async () => {
+  const url = document.getElementById('add-url').value.trim();
+  if (!url) return;
+  await gooseInternal.action('bookmark:add', {
+    title: document.getElementById('add-title').value.trim() || url,
+    url: /^https?:\/\//.test(url) ? url : 'https://' + url,
+    folder: document.getElementById('add-folder').value.trim(),
+  });
+  load();
+};
+document.getElementById('import').onclick = async () => {
+  const res = await gooseInternal.action('bookmarks:import');
+  if (res && res.ok) { alert('Imported ' + res.added + ' bookmarks.'); load(); }
+};
+document.getElementById('export').onclick = () => gooseInternal.action('bookmarks:export');
+</script></body></html>

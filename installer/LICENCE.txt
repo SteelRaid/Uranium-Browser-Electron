@@ -1,0 +1,75 @@
+Uranium Browser - Licence and third-party notices
+================================================
+
+Uranium Browser itself (the browser shell: main.js, renderer.js, pages and
+related source files) is released under the MIT License:
+
+MIT License
+
+Copyright (c) 2026 Uranium Browser contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---------------------------------------------------------------------------
+
+Third-party components bundled with this installer
+---------------------------------------------------
+
+1. Electron and Chromium
+   Uranium Browser runs on the Chromium engine via Electron
+   (Electron 45.7 / Chromium 156). Electron is MIT licensed; Chromium is
+   primarily BSD-3-Clause with additional third-party licences. The full
+   texts ship with the application as "LICENSE" (Electron) and
+   "LICENSES.chromium.html" (Chromium and its components) in the install
+   folder. Uranium Browser is not affiliated with Google or the Chromium
+   project, and it is not Google Chrome.
+
+2. uBlock Origin (built-in extension, can be disabled in Settings)
+   The real uBlock Origin extension by Raymond Hill (gorhill) is bundled
+   unmodified under resources\app\extensions-builtin\ublock. It is licensed
+   under the GNU General Public License, version 3 (GPL-3.0). The full
+   licence text is in resources\app\extensions-builtin\ublock\LICENSE.txt.
+   Source code is available from https://github.com/gorhill/uBlock.
+   uBlock Origin is a separate work; the Uranium Browser shell does not link
+   against it and communicates with it only through the standard browser
+   extension APIs.
+
+3. Dark Reader (built-in extension, can be disabled in Settings)
+   The real Dark Reader extension is bundled unmodified under
+   resources\app\extensions-builtin\darkreader. It is licensed under the
+   MIT License, Copyright (c) 2026 Dark Reader Ltd. The full licence text
+   is in resources\app\extensions-builtin\darkreader\LICENSE. Source code
+   is available from https://github.com/darkreader/darkreader.
+
+4. QR code library (vendor\qrcode.js, vendor\qrcode_UTF8.js)
+   MIT licensed; see the licence headers inside those files.
+
+---------------------------------------------------------------------------
+
+No warranty, no tracking
+------------------------
+
+Uranium Browser is provided as-is, without warranty of any kind. It contains
+no Uranium-operated telemetry or account system. Features that contact the
+network (web browsing, search suggestions, DNS-over-HTTPS, update checks if
+enabled, the mail/calendar/weather apps) do so only as configured by you.
+
+This installer is not code-signed. Windows SmartScreen may warn that the
+publisher is unknown; that is expected for unsigned open-source builds.
+Only run this installer if you obtained it from a source you trust.

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Menu</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; overflow: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  body { --card: #2b2c2f; --fg: #e8eaed; --fg2: #bdc1c6; --fg3: #9aa0a6;
+    --hover: rgba(232,234,237,.09); --border: #45474c; --accent: #8ab4f8;
+    color: var(--fg); font-size: 13px; }
+  body.light { --card: #ffffff; --fg: #202124; --fg2: #3c4043; --fg3: #5f6368;
+    --hover: rgba(60,64,67,.09); --border: #dadce0; --accent: #1769c2; }
+  /* Cards are absolutely positioned by dropdown.js inside an
+     explicitly sized #wrap; the 6px shadow margin is part of the
+     layout coordinates, not CSS padding, so the parent card position
+     is exact and never shifts when a submenu opens. */
+  #wrap { position: relative; }
+  .card { position: absolute; left: 6px; top: 6px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: 0 10px 34px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.35);
+    padding: 6px 0; max-height: calc(100vh - 12px); overflow-y: auto; overflow-x: hidden;
+    scrollbar-width: thin; }
+  .card.sub { animation: none; }
+  /* Submenu entrance: slides in from the parent side, transform and
+     opacity only. Added by dropdown.js once the overlay view has
+     resized, so it never paints clipped or in the parent's place. */
+  .card.sub.sub-in { animation: dd-sub-in .14s cubic-bezier(.2,.8,.25,1); }
+  .card.sub-left { transform-origin: right center; --sub-from: 6px; }
+  .card.sub-right { transform-origin: left center; --sub-from: -6px; }
+  @keyframes dd-sub-in { from { opacity: 0; transform: translateX(var(--sub-from, -6px)); }
+    to { opacity: 1; transform: none; } }
+  body.align-left .card { transform-origin: top left; }
+  body.align-left .card.sub-left { transform-origin: right center; }
+  body.align-left .card.sub-right { transform-origin: left center; }
+  .item { display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 0 16px 0 14px; height: 36px; background: none; border: 0;
+    color: var(--fg); font: inherit; text-align: left; cursor: pointer;
+    white-space: nowrap; }
+  .item:hover, .item.sel { background: var(--hover); }
+  .item.active-row { background: var(--hover); box-shadow: inset 3px 0 0 var(--accent); }
+  .item .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .item .rowclose { display: flex; color: var(--fg3); border-radius: 50%;
+    padding: 3px; margin-left: 6px; }
+  .item .rowclose:hover { background: var(--hover); color: var(--fg); }
+  .card { animation: dd-in .16s cubic-bezier(.2,.8,.25,1);
+    transform-origin: top right; }
+  @keyframes dd-in { from { opacity: 0; transform: translateY(-5px) scale(.985); }
+    to { opacity: 1; transform: none; } }
+  body.anim-off .card, body.reduced-motion .card { animation: none !important; }
+  body.anim-subtle .card.sub.sub-in { animation-duration: .09s; }
+  body.anim-subtle .card { animation-duration: .1s; }
+  #wrap.anim-left .card { animation: slide-left .18s ease-out; }
+  #wrap.anim-right .card { animation: slide-right .18s ease-out; }
+  @keyframes slide-left { from { transform: translateX(-14px); opacity: .4; }
+    to { transform: translateX(0); opacity: 1; } }
+  @keyframes slide-right { from { transform: translateX(14px); opacity: .4; }
+    to { transform: translateX(0); opacity: 1; } }
+  body.reduced-motion .card { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .card { animation: none !important; }
+  }
+  .item.disabled { opacity: .45; pointer-events: none; }
+  .item .ic { width: 18px; height: 18px; flex: none; display: flex;
+    align-items: center; justify-content: center; color: var(--fg2); }
+  .item .ic img { width: 16px; height: 16px; border-radius: 3px; }
+  .item .lbl { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .item .sub { display: block; font-size: 11px; color: var(--fg3);
+    overflow: hidden; text-overflow: ellipsis; }
+  .item.tall { height: 46px; }
+  .item .kbd { color: var(--fg3); font-size: 12px; margin-left: 24px; }
+  .item .chk { width: 18px; flex: none; color: var(--accent);
+    display: flex; align-items: center; justify-content: center; }
+  .item .arrow { color: var(--fg3); display: flex; }
+  .sep { height: 1px; background: var(--border); margin: 6px 0; opacity: .7; }
+  .head { padding: 8px 16px 4px; font-size: 11px; font-weight: 600;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--fg3); }
+  .zoomrow { display: flex; align-items: center; gap: 4px; height: 40px;
+    padding: 0 10px 0 14px; }
+  .zoomrow .lbl { display: flex; align-items: center; gap: 12px; flex: 1; }
+  .zoomrow .lbl .ic { color: var(--fg2); display: flex; }
+  .zoomrow button { width: 30px; height: 30px; border: 0; border-radius: 50%;
+    background: none; color: var(--fg); cursor: pointer; font: inherit;
+    display: flex; align-items: center; justify-content: center; }
+  .zoomrow button:hover { background: var(--hover); }
+  .zoomrow .lvl { min-width: 44px; text-align: center; color: var(--fg2); }
+  /* custom panel content (shield / profile header) */
+  .panel { padding: 4px 16px 10px; }
+  .panel h3 { font-size: 14px; font-weight: 600; display: flex;
+    align-items: center; gap: 10px; padding: 6px 0 2px; }
+  .panel .muted { color: var(--fg3); font-size: 12px; line-height: 1.45; }
+  .panel .row { display: flex; align-items: center; gap: 12px;
+    padding: 8px 0; }
+  .panel .row .grow { flex: 1; }
+  .panel .row .hint { display: block; color: var(--fg3); font-size: 11px;
+    line-height: 1.4; margin-top: 1px; }
+  .panel .domains { color: var(--fg3); font-size: 11px; line-height: 1.5;
+    word-break: break-word; padding: 2px 0 6px; }
+  .panel .actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+  .btn { border: 1px solid var(--border); background: none; color: var(--fg);
+    border-radius: 16px; padding: 6px 14px; font: inherit; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; }
+  .btn:hover { background: var(--hover); }
+  .switch { position: relative; width: 36px; height: 20px; flex: none; }
+  .switch input { opacity: 0; width: 100%; height: 100%; position: absolute;
+    margin: 0; cursor: pointer; z-index: 1; }
+  .switch .track { position: absolute; inset: 0; border-radius: 10px;
+    background: var(--border); transition: background .15s; }
+  .switch .track::after { content: ""; position: absolute; width: 16px;
+    height: 16px; border-radius: 50%; background: #fff; top: 2px; left: 2px;
+    transition: left .15s; }
+  .dd-input { width: calc(100% - 24px); margin: 6px 12px 8px; height: 36px;
+    border-radius: 18px; border: 1px solid var(--border); background: transparent;
+    color: var(--fg); padding: 0 14px; font: inherit; outline: none; }
+  .dd-input:focus { border-color: var(--accent); }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { left: 18px; }
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<script src="icons.js"></script>
+<script src="dropdown.js"></script>
+</body>
+</html>

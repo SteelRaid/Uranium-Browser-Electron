@@ -1,0 +1,134 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Flags</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="settings" data-size="26"></span> Experimental flags</h1>
+<p class="muted">uranium://flags — power-user toggles. Some need a restart, as labelled.
+Nothing here phones home.</p>
+<div id="flags"></div>
+
+<section class="card"><h2>Accessibility and display</h2>
+<label class="switch-row"><span>Dyslexia-friendly font and spacing</span>
+<input type="checkbox" id="a-dyslexia"></label>
+<label class="switch-row"><span>High contrast</span>
+<input type="checkbox" id="a-contrast"></label>
+<label class="switch-row"><span>Text-only mode (hide images/video)</span>
+<input type="checkbox" id="a-textonly"></label>
+<div class="field"><label>Colour-blind filter</label>
+<select id="a-cb"><option value="none">None</option><option value="protanopia">Protanopia</option>
+<option value="deuteranopia">Deuteranopia</option><option value="tritanopia">Tritanopia</option>
+<option value="grayscale">Grayscale</option></select></div>
+<div class="field"><label>Blue-light / night filter strength</label>
+<input type="range" id="a-night" min="0" max="100" value="0"></div>
+<div class="field"><label>Line height</label>
+<input type="range" id="a-line" min="10" max="24" value="16"></div>
+<div class="field"><label>Forced dark mode sites (one domain per line)</label>
+<textarea id="a-dark" rows="3" style="width:100%"></textarea></div>
+<button id="a-save" class="primary">Apply accessibility settings</button>
+<p class="muted">Magnifier: use Ctrl + + zoom, or the zoom control in the menu.
+Caret browsing: Chromium does not expose F7 caret mode to Electron shells.</p></section>
+
+<section class="card"><h2>Updates</h2>
+<p class="muted">Optional version check. Paste a URL that returns JSON like
+<code>{"version":"3.0.1"}</code> or plain text. Uranium only notifies; it never auto-installs.</p>
+<input id="update-url" placeholder="https://example.com/goose-version.json" style="width:70%">
+<button id="update-save">Save</button>
+<button id="update-check">Check now</button>
+<p id="update-result" class="muted"></p></section>
+
+<section class="card"><h2>Keyboard shortcut remapping</h2>
+<p class="muted">Map Ctrl+key to another Ctrl+key action. Example: Ctrl+E acts as Ctrl+T (new tab).</p>
+<div id="shortcut-list"></div>
+<input id="sc-from" placeholder="From key (e)" maxlength="1" style="width:120px">
+<input id="sc-to" placeholder="Acts as (t)" maxlength="1" style="width:120px">
+<button id="sc-add" class="primary">Add mapping</button>
+<button id="sc-reset">Reset all</button></section>
+</main>
+<script src="../icons.js"></script><script src="internal.js"></script>
+<script>
+let V3 = {};
+const $ = id => document.getElementById(id);
+const FLAG_DEFS = [
+  ['vimMode', 'Vim mode (hjkl, gg/G, f link hints)', 'Applies on next page load'],
+  ['perfHud', 'Performance HUD overlay (FPS, load time, resources)', 'Next page load'],
+  ['videoEnhancer', 'Video enhancer bar (speed, loop, PiP, frame, boost, dim)', 'Next page load'],
+  ['consentAuto', 'Cookie consent auto-reject', 'Next page load'],
+  ['socialBlock', 'Block social widgets (Facebook/Twitter/LinkedIn embeds)', 'Immediate'],
+  ['ampStrip', 'Remove AMP redirects (open original page)', 'Immediate'],
+  ['bounceClear', 'Bounce-tracking mitigation (clear storage of known redirect trackers on Forget Site)', 'Immediate'],
+  ['clipboardEnabled', 'Clipboard history (opt-in, stored locally only)', 'Immediate'],
+  ['downloadCategories', 'Sort downloads into category folders', 'Immediate'],
+];
+async function save(key, value) {
+  V3[key] = value;
+  await gooseInternal.action('v3:set', { key, value });
+}
+function renderFlags() {
+  const box = $('flags'); box.innerHTML = '';
+  for (const [key, label, note] of FLAG_DEFS) {
+    const card = document.createElement('section'); card.className = 'card';
+    const row = document.createElement('label'); row.className = 'switch-row';
+    const span = document.createElement('span');
+    span.innerHTML = '';
+    span.textContent = label;
+    const small = document.createElement('div'); small.className = 'muted'; small.textContent = note;
+    span.appendChild(small);
+    const input = document.createElement('input'); input.type = 'checkbox';
+    input.checked = key === 'videoEnhancer' || key === 'consentAuto' || key === 'ampStrip' ||
+      key === 'bounceClear' || key === 'downloadCategories' ? V3[key] !== false : !!V3[key];
+    input.onchange = () => save(key, input.checked);
+    row.append(span, input);
+    card.appendChild(row);
+    box.appendChild(card);
+  }
+  const a = V3.a11y || {};
+  $('a-dyslexia').checked = !!a.dyslexia;
+  $('a-contrast').checked = !!a.highContrast;
+  $('a-textonly').checked = !!V3.textOnlyMode;
+  $('a-cb').value = a.colorBlind || 'none';
+  $('a-night').value = a.nightFilter || 0;
+  $('a-line').value = Math.round((a.lineHeight || 1.6) * 10);
+  $('a-dark').value = (V3.forcedDarkSites || []).join('\n');
+  $('update-url').value = V3.updateUrl || '';
+  renderShortcuts();
+}
+function renderShortcuts() {
+  const box = $('shortcut-list'); box.innerHTML = '';
+  const map = V3.shortcutMap || {};
+  if (!Object.keys(map).length) box.innerHTML = '<p class="muted">No custom mappings.</p>';
+  for (const [from, to] of Object.entries(map)) {
+    const d = document.createElement('div'); d.className = 'row';
+    d.innerHTML = '<div class="grow"><div class="t"></div></div>';
+    d.querySelector('.t').textContent = 'Ctrl+' + from.toUpperCase() + ' acts as Ctrl+' + to.toUpperCase();
+    const del = document.createElement('button'); del.textContent = 'Remove';
+    del.onclick = async () => { delete map[from]; await save('shortcutMap', map); renderShortcuts(); };
+    d.appendChild(del); box.appendChild(d);
+  }
+}
+$('a-save').onclick = async () => {
+  await save('a11y', {
+    dyslexia: $('a-dyslexia').checked, highContrast: $('a-contrast').checked,
+    colorBlind: $('a-cb').value, nightFilter: Number($('a-night').value),
+    lineHeight: Number($('a-line').value) / 10,
+  });
+  await save('textOnlyMode', $('a-textonly').checked);
+  await save('forcedDarkSites', $('a-dark').value.split('\n').map(s => s.trim()).filter(Boolean));
+  alert('Applied. Reload pages to see the effect.');
+};
+$('update-save').onclick = () => save('updateUrl', $('update-url').value.trim());
+$('update-check').onclick = async () => {
+  await save('updateUrl', $('update-url').value.trim());
+  const r = await gooseInternal.action('v3:update-check');
+  $('update-result').textContent = r && r.ok
+    ? 'Current ' + r.current + ', latest ' + r.remote + (r.updateAvailable ? ' — update available' : ' — up to date')
+    : 'Check failed: ' + ((r && r.error) || 'unknown');
+};
+$('sc-add').onclick = async () => {
+  const from = $('sc-from').value.toLowerCase(), to = $('sc-to').value.toLowerCase();
+  if (!from || !to) return;
+  const map = V3.shortcutMap || {};
+  map[from] = to;
+  await save('shortcutMap', map);
+  renderShortcuts();
+};
+$('sc-reset').onclick = async () => { await save('shortcutMap', {}); renderShortcuts(); };
+gooseInternal.data().then(d => { applyTheme(d.settings); V3 = d.v3 || {}; renderFlags(); paintIcons(); });
+</script></body></html>

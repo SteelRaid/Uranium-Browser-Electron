@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Reader</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<div class="reader" id="doc"><p class="muted">Loading...</p></div>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+gooseInternal.data().then(d => {
+  applyTheme(d.settings);
+  const el = document.getElementById('doc');
+  if (!d.readerDoc) {
+    el.innerHTML = '<p class="muted">Open a page, then choose Reader mode from the menu or the book icon in the address bar.</p>';
+    return;
+  }
+  document.title = d.readerDoc.title + ' — Reader';
+  el.innerHTML = '<h1></h1><div class="src"></div>';
+  el.querySelector('h1').textContent = d.readerDoc.title;
+  el.querySelector('.src').textContent = d.readerDoc.url;
+  for (const p of d.readerDoc.paragraphs) {
+    const para = document.createElement('p');
+    para.textContent = p;
+    el.appendChild(para);
+  }
+});
+</script></body></html>

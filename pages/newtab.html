@@ -1,0 +1,293 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>New Tab</title>
+<link rel="stylesheet" href="internal.css">
+<style>
+/* Uranium Browser homepage (v4.0): organised and minimal by default --
+   brand, search, optional clock/weather widgets. Shortcuts and recent
+   history are off by default and only appear when enabled in Settings
+   (newtabShowShortcuts / newtabShowHistory / newtabShowWidgets). */
+:root { --uranium: #57d977; --uranium-dim: rgba(87,217,119,.16); }
+body.light { --uranium: #1a7f37; --uranium-dim: rgba(26,127,55,.12); }
+main.nt { max-width: 760px; padding-top: 9vh; }
+.nt-brand { text-align: center; margin-bottom: 6px; }
+.nt-logo { color: var(--uranium); display: flex; justify-content: center; }
+.nt-logo svg { filter: drop-shadow(0 0 14px var(--uranium-dim)); }
+.nt-brand h1 { display: block; text-align: center; font-size: 34px;
+  font-weight: 600; letter-spacing: .01em; margin: 10px 0 0; }
+.nt-brand h1 .u { color: var(--uranium); }
+.nt-greeting { text-align: center; color: var(--fg3); font-size: 15px;
+  margin-top: 6px; min-height: 0; }
+.nt-greeting:empty { display: none; }
+main.nt .search { margin: 26px auto 0; }
+main.nt .search button { background: var(--uranium); color: #0c1a10; }
+main.nt .search input:focus { border-color: var(--uranium);
+  box-shadow: 0 0 0 3px var(--uranium-dim); }
+#import-banner .notice { max-width: 640px; margin: 20px auto 0; }
+
+/* Widgets: one tidy grid row, equal cards, nothing scrambled. */
+#widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 300px));
+  gap: 16px; justify-content: center; margin: 28px auto 0; max-width: 640px; }
+#widgets:empty { display: none; }
+.widget { background: var(--bg2); border: 1px solid var(--bg3); border-radius: 16px;
+  padding: 18px 22px; text-align: center; }
+.widget .wlabel { display: flex; align-items: center; justify-content: center;
+  gap: 7px; color: var(--uranium); font-size: 11px; font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.widget .big { font-size: 34px; font-weight: 300; line-height: 1.15; }
+.widget .sub { color: var(--fg3); font-size: 13px; margin-top: 4px; }
+body.wallpaper { background-size: cover; background-position: center; }
+body.wallpaper main.nt { background: rgba(20,20,24,.72); border-radius: 20px;
+  padding: 36px 28px 28px; backdrop-filter: blur(6px); margin-top: 6vh; }
+
+/* Optional sections (shortcuts / recent history), hidden by default. */
+.nt-section { max-width: 640px; margin: 34px auto 0; }
+.nt-section[hidden] { display: none; }
+.nt-section h2 { font-size: 13px; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--fg3); margin: 0 0 12px; }
+.nt-section .tiles { margin: 0; justify-content: flex-start; }
+.nt-footer { text-align: center; margin-top: 38px; }
+
+.tile { transition: transform .16s ease-out, background .16s ease-out; }
+.tile:hover { transform: translateY(-2px); }
+
+/* Entrance: transform/opacity only, staggered via --d. Paused until
+   settings load (body.nt-wait) so the animations/reduced-motion
+   settings are honoured from the first frame. */
+.nt-anim { animation: nt-in .3s cubic-bezier(.2,.8,.25,1) both;
+  animation-delay: var(--d, 0ms); }
+@keyframes nt-in { from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; } }
+body.nt-wait .nt-anim { animation-play-state: paused; opacity: 0; }
+body.anim-subtle .nt-anim { animation-duration: .16s; }
+body.anim-off .nt-anim, body.reduced-motion .nt-anim {
+  animation: none; opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .nt-anim, .tile { animation: none; transition: none; opacity: 1; }
+}
+</style></head><body class="nt-wait"><main class="nt">
+<div class="nt-brand nt-anim" style="--d:0ms">
+  <div class="nt-logo" aria-hidden="true">
+    <svg width="84" height="84" viewBox="0 0 100 100" fill="none"
+      stroke="currentColor" stroke-width="3.2" stroke-linecap="round">
+      <ellipse cx="50" cy="50" rx="44" ry="17"/>
+      <ellipse cx="50" cy="50" rx="44" ry="17" transform="rotate(60 50 50)"/>
+      <ellipse cx="50" cy="50" rx="44" ry="17" transform="rotate(120 50 50)"/>
+      <circle cx="50" cy="50" r="7.5" fill="currentColor" stroke="none"/>
+      <circle cx="94" cy="50" r="4" fill="currentColor" stroke="none"/>
+      <circle cx="28" cy="11.9" r="4" fill="currentColor" stroke="none"/>
+      <circle cx="28" cy="88.1" r="4" fill="currentColor" stroke="none"/>
+    </svg>
+  </div>
+  <h1 id="brand"><span class="u">Uranium</span> Browser</h1>
+  <div class="nt-greeting" id="greeting"></div>
+</div>
+<form class="search nt-anim" id="sf" style="--d:60ms">
+  <input id="q" placeholder="Search the web or type a URL" autofocus>
+  <button type="submit">Search</button>
+</form>
+<div id="import-banner"></div>
+<div id="widgets" class="nt-anim" style="--d:120ms" hidden></div>
+<section class="nt-section nt-anim" id="shortcuts-section" style="--d:160ms" hidden>
+  <h2>Shortcuts</h2>
+  <div class="tiles" id="tiles"></div>
+</section>
+<section class="nt-section nt-anim" id="history-section" style="--d:200ms" hidden>
+  <h2>Recent history</h2>
+  <div id="recent"><p class="muted">Nothing yet. Start browsing.</p></div>
+</section>
+<p class="muted nt-footer nt-anim" style="--d:240ms">
+<a href="#" id="customize-link">Customise new tab, themes and toolbar</a></p>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+// Homepage visibility settings (Settings UI toggles use these exact
+// keys): shortcuts and history off by default, widgets on by default.
+// Read from the settings object first, then the v3 store, so the
+// toggles work whichever store they are saved to.
+function ntSetting(settings, v3, key, def) {
+  if (settings && settings[key] !== undefined) return !!settings[key];
+  if (v3 && v3[key] !== undefined) return !!v3[key];
+  return def;
+}
+const DEFAULT_TILES = [
+  ['YouTube','https://www.youtube.com'],
+  ['Gmail','https://mail.google.com'],
+  ['GitHub','https://github.com'],
+  ['Hacker News','https://news.ycombinator.com'],
+  ['Wikipedia','https://en.wikipedia.org'],
+  ['DuckDuckGo','https://duckduckgo.com'],
+];
+function renderTiles(tiles) {
+  const box = document.getElementById('tiles');
+  box.innerHTML = '';
+  for (const [lb, url] of tiles) {
+    const d = document.createElement('div'); d.className = 'tile';
+    const wrap = document.createElement('div'); wrap.className = 'ic-wrap';
+    const img = document.createElement('img');
+    try { img.src = 'https://www.google.com/s2/favicons?domain=' + new URL(url).hostname + '&sz=64'; }
+    catch { img.src = ''; }
+    img.alt = '';
+    img.onerror = () => { wrap.innerHTML = '<div class="mono">' + esc(lb[0] || 'U') + '</div>'; };
+    wrap.appendChild(img);
+    const label = document.createElement('div'); label.className = 'lb'; label.textContent = lb;
+    d.append(wrap, label);
+    d.onclick = () => nav(url);
+    box.appendChild(d);
+  }
+  const add = document.createElement('div'); add.className = 'tile';
+  add.innerHTML = '<div class="ic-wrap"><div class="mono">+</div></div><div class="lb">Add shortcut</div>';
+  add.onclick = async () => {
+    const name = prompt('Shortcut name');
+    if (!name) return;
+    const url = prompt('Shortcut URL', 'https://');
+    if (!url) return;
+    const d = await gooseInternal.data();
+    const tiles = (d.v3 && d.v3.speedDial && d.v3.speedDial.length)
+      ? d.v3.speedDial
+      : DEFAULT_TILES.map(([n, u]) => ({ name: n, url: u }));
+    tiles.push({ name, url });
+    await gooseInternal.action('v3:set', { key: 'speedDial', value: tiles });
+    renderTiles(tiles.map(t => [t.name, t.url]));
+  };
+  box.appendChild(add);
+}
+async function renderWidgets(v3, settings) {
+  const box = document.getElementById('widgets');
+  const widgets = v3.widgets || {};
+  if (widgets.clock !== false) {
+    const w = document.createElement('div'); w.className = 'widget';
+    w.innerHTML = '<div class="wlabel">' + icon('clock', 14) + 'Clock</div>' +
+      '<div class="big" id="nt-clock"></div><div class="sub" id="nt-date"></div>';
+    box.appendChild(w);
+    const tick = () => {
+      const el = document.getElementById('nt-clock');
+      if (!el) return;
+      const now = new Date();
+      el.textContent =
+        now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('nt-date').textContent =
+        now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+    };
+    tick(); setInterval(tick, 20000);
+  }
+  if (widgets.weather !== false && !(settings && settings.gooseServices && settings.gooseServices.weather === false)) {
+    const w = document.createElement('div'); w.className = 'widget';
+    w.innerHTML = '<div class="wlabel">' + icon('sun', 14) + 'Weather</div>' +
+      '<div class="big">--</div><div class="sub">Loading weather...</div>';
+    box.appendChild(w);
+    try {
+      const city = v3.weatherCity || 'Chennai';
+      const geo = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' +
+        encodeURIComponent(city) + '&count=1')).json();
+      const place = geo.results && geo.results[0];
+      if (!place) throw new Error('city not found');
+      const wx = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' +
+        place.latitude + '&longitude=' + place.longitude +
+        '&current=temperature_2m,weather_code,wind_speed_10m')).json();
+      const codes = { 0:'Clear', 1:'Mostly clear', 2:'Partly cloudy', 3:'Overcast', 45:'Fog',
+        51:'Drizzle', 61:'Rain', 63:'Rain', 65:'Heavy rain', 71:'Snow', 80:'Showers',
+        95:'Thunderstorm' };
+      w.querySelector('.big').textContent = Math.round(wx.current.temperature_2m) + '°C';
+      w.querySelector('.sub').textContent = (codes[wx.current.weather_code] || 'Weather') +
+        ' in ' + place.name + ', wind ' + Math.round(wx.current.wind_speed_10m) + ' km/h';
+    } catch {
+      w.querySelector('.sub').textContent = 'Weather unavailable offline';
+    }
+  }
+}
+document.getElementById('sf').onsubmit = (e) => {
+  e.preventDefault();
+  const v = document.getElementById('q').value.trim();
+  if (v) nav(v);
+};
+document.getElementById('customize-link').onclick = (e) => {
+  e.preventDefault(); nav('uranium://customize');
+};
+// First-run import prompt: shown once when Uranium is empty and another
+// browser profile exists on this computer; dismissal is persisted.
+gooseInternal.action('import:first-run').then((r) => {
+  if (!r || !r.show) return;
+  const box = document.getElementById('import-banner');
+  box.innerHTML = '<div class="notice">' +
+    '<span class="ic">' + icon('download', 22) + '</span><div class="grow" style="flex:1">' +
+    '<b>Bring your data from ' + esc(r.browser) + '</b><br>' +
+    'Import bookmarks, history, passwords, cookies and more from your ' +
+    esc(r.browser) + ' profile (' + esc(r.profileName) + '). Everything stays on this computer.' +
+    '<div class="toolbar" style="margin:12px 0 0">' +
+    '<button class="btn primary" id="import-go">Import now</button>' +
+    '<button class="btn" id="import-dismiss">No thanks</button></div></div></div>';
+  document.getElementById('import-go').onclick = () => nav('uranium://import');
+  document.getElementById('import-dismiss').onclick = async () => {
+    await gooseInternal.action('import:dismiss-first-run');
+    box.innerHTML = '';
+  };
+}).catch(() => {});
+// Reveal the entrance animation even if settings fail to load.
+const ntRevealFallback = setTimeout(() =>
+  document.body.classList.remove('nt-wait'), 700);
+gooseInternal.data().then(({ history, settings, v3 }) => {
+  applyTheme(settings);
+  v3 = v3 || {};
+  settings = settings || {};
+  document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
+  document.body.classList.toggle('anim-off',
+    settings.animations === 'off' || !!settings.reducedMotion);
+  document.body.classList.toggle('anim-subtle', settings.animations === 'subtle');
+  if (v3.newtabWallpaper) {
+    document.body.classList.add('wallpaper');
+    document.body.style.backgroundImage = 'url("' + v3.newtabWallpaper.replace(/"/g, '') + '")';
+  }
+  const cust = v3.customise || {};
+  if (cust.greetingName) {
+    const h = new Date().getHours();
+    const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('greeting').textContent = part + ', ' + cust.greetingName;
+  }
+  const q = document.getElementById('q');
+  const engineNames = { duckduckgo: 'DuckDuckGo', google: 'Google',
+    bing: 'Bing', brave: 'Brave', startpage: 'Startpage', ecosia: 'Ecosia',
+    yandex: 'Yandex', baidu: 'Baidu', kagi: 'Kagi', mojeek: 'Mojeek',
+    yahoo: 'Yahoo', custom: settings.customEngineName || 'Custom' };
+  q.placeholder = 'Search ' +
+    (engineNames[settings.searchEngine] || 'DuckDuckGo') + ' or type a URL';
+  if (cust.searchStyle === 'square') q.style.borderRadius = '8px';
+  if (cust.searchStyle === 'minimal') {
+    q.style.borderRadius = '0'; q.style.background = 'transparent';
+    q.style.borderBottom = '2px solid var(--uranium)';
+  }
+  const showWidgets = ntSetting(settings, v3, 'newtabShowWidgets', true);
+  const showShortcuts = ntSetting(settings, v3, 'newtabShowShortcuts', false);
+  const showHistory = ntSetting(settings, v3, 'newtabShowHistory', false);
+  window.__newtabState = { showWidgets, showShortcuts, showHistory };
+  if (showWidgets) {
+    document.getElementById('widgets').hidden = false;
+    renderWidgets(v3, settings);
+  }
+  if (showShortcuts) {
+    document.getElementById('shortcuts-section').hidden = false;
+    renderTiles(v3.speedDial && v3.speedDial.length
+      ? v3.speedDial.map(t => [t.name, t.url]) : DEFAULT_TILES);
+  }
+  if (showHistory) {
+    document.getElementById('history-section').hidden = false;
+    if (history.length) {
+      const el = document.getElementById('recent'); el.innerHTML = '';
+      for (const h of history.slice(0, 8)) {
+        const r = document.createElement('div'); r.className = 'row';
+        r.innerHTML = '<img class="fav" src="' + faviconFor(h.url) + '" onerror="this.remove()">' +
+          '<div class="grow"><div class="t">' + esc(h.title) + '</div>' +
+          '<div class="u">' + esc(h.url) + '</div></div>' +
+          '<div class="when">' + fmtTime(h.time) + '</div>';
+        r.onclick = () => nav(h.url);
+        el.appendChild(r);
+      }
+    }
+  }
+  clearTimeout(ntRevealFallback);
+  document.body.classList.remove('nt-wait');
+}).catch(() => {
+  clearTimeout(ntRevealFallback);
+  document.body.classList.remove('nt-wait');
+});
+paintIcons();
+</script></body></html>

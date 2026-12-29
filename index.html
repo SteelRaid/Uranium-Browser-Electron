@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Uranium Browser</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="chrome">
+    <div id="tabstrip">
+      <button id="tabsearch-btn" title="Search tabs"></button>
+      <div id="tabs"></div>
+      <button id="newtab" title="New tab (Ctrl+T)"></button>
+      <div id="rail-footer">
+        <button id="rail-pin" title="Pin tab rail open (Ctrl+Alt+V)"></button>
+        <button id="rail-workspaces" title="Workspaces"></button>
+        <button id="rail-profile" title="Profile"></button>
+      </div>
+      <div id="tabstrip-drag"></div>
+      <div id="window-controls">
+        <button id="win-min" title="Minimize"></button>
+        <button id="win-max" title="Maximize"></button>
+        <button id="win-close" title="Close"></button>
+      </div>
+    </div>
+    <div id="toolbar">
+      <button id="back" class="nav" title="Back (Alt+Left)"></button>
+      <button id="forward" class="nav" title="Forward (Alt+Right)"></button>
+      <button id="reload" class="nav" title="Reload (Ctrl+R)"></button>
+      <button id="home" class="nav" title="Home"></button>
+      <div id="omnibox">
+        <span id="lock" title="Connection info"></span>
+        <button id="shield-btn" title="Privacy shield for this site"></button>
+        <input id="address" type="text" placeholder="Search or type a URL" spellcheck="false" autocomplete="off">
+        <button id="zoom-btn" title="Zoom"></button>
+        <button id="reader-btn" title="Reader mode"></button>
+        <button id="reading-btn" title="Save to reading list"></button>
+        <button id="star" title="Bookmark this tab (Ctrl+D)"></button>
+      </div>
+      <div id="ext-buttons"></div>
+      <button id="extensions-btn" class="nav" title="Extensions"></button>
+      <button id="downloads-btn" class="nav" title="Downloads"></button>
+      <button id="sidebar-btn" class="nav" title="Sidebar web panels"></button>
+      <button id="panel-btn" class="nav" title="Side panel"></button>
+      <button id="profile-btn" title="Profile"></button>
+      <button id="menu-btn" class="nav" title="Menu"></button>
+    </div>
+    <div id="progress" class="hidden"><div id="progress-fill"></div></div>
+    <div id="bookmarksbar"></div>
+    <div id="banner" class="hidden"></div>
+    <div id="findbar" class="hidden">
+      <input id="findinput" type="text" placeholder="Find in page" spellcheck="false">
+      <span id="findcount"></span>
+      <button id="findprev" title="Previous"></button>
+      <button id="findnext" title="Next"></button>
+      <button id="findclose" title="Close"></button>
+    </div>
+  </div>
+
+  <div id="restore-card" class="hidden" role="dialog" aria-labelledby="restore-title">
+    <div id="restore-head">
+      <span id="restore-icon"></span>
+      <div>
+        <div id="restore-title">Restore last session?</div>
+        <div id="restore-sub"></div>
+      </div>
+      <button id="restore-dismiss" title="Dismiss"></button>
+    </div>
+    <div id="restore-tabs"></div>
+    <div id="restore-actions">
+      <button id="restore-no" class="btn">No thanks</button>
+      <button id="restore-yes" class="btn primary">Restore</button>
+    </div>
+    <div id="restore-note">No thanks keeps these tabs in History, under Recently closed.</div>
+  </div>
+  <div id="shieldpanel" class="hidden"></div>
+  <div id="promptbox" class="hidden">
+    <div id="prompt-title"></div>
+    <input id="prompt-input" type="text" spellcheck="false">
+    <div id="prompt-actions">
+      <button id="prompt-cancel" class="btn">Cancel</button>
+      <button id="prompt-ok" class="btn primary">OK</button>
+    </div>
+  </div>
+  <div id="suggestions" class="hidden"></div>
+  <div id="menu" class="hidden"></div>
+  <div id="tabsearch" class="hidden">
+    <input id="tabsearch-input" type="text" placeholder="Search tabs" spellcheck="false">
+    <div id="tabsearch-list"></div>
+  </div>
+  <div id="qrbox" class="hidden">
+    <div id="qr-title">Share this page</div>
+    <canvas id="qr-canvas" width="220" height="220"></canvas>
+    <div id="qr-url"></div>
+    <button id="qr-close" class="btn">Close</button>
+  </div>
+
+  <aside id="sidepanel" class="hidden">
+    <div id="panel-head">
+      <button data-panel="bookmarks" class="panel-tab"></button>
+      <button data-panel="history" class="panel-tab"></button>
+      <button data-panel="reading" class="panel-tab"></button>
+      <button data-panel="notes" class="panel-tab"></button>
+      <button data-panel="media" class="panel-tab"></button>
+      <button id="panel-close" title="Close panel"></button>
+    </div>
+    <input id="panel-search" type="text" placeholder="Search" spellcheck="false">
+    <div id="panel-list"></div>
+    <textarea id="panel-notes" class="hidden" placeholder="Write a note. It is saved automatically on this device."></textarea>
+  </aside>
+
+  <div id="palette" class="hidden">
+    <input id="palette-input" type="text" placeholder="Type a command, tab, bookmark or history item" spellcheck="false">
+    <div id="palette-list"></div>
+  </div>
+  <div id="sidebar-rail" class="hidden"></div>
+  <div id="tab-preview" class="hidden"></div>
+  <div id="zoom-popup" class="hidden"></div>
+  <div id="statusbar" class="hidden"></div>
+  <div id="dltoast" class="hidden"></div>
+
+<script src="icons.js"></script>
+<!-- QR library is lazy-loaded by renderer.js on first use (Lite/speed). -->
+<script src="renderer.js"></script>
+</body>
+</html>

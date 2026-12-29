@@ -1,0 +1,95 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Profiles</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="layers" data-size="26"></span> Profiles</h1>
+<p class="muted">Each profile has its own bookmarks, history, passwords, extensions and
+settings, stored in a separate folder. Switching opens a new Uranium window for that profile.
+Guest mode keeps nothing after the window closes.</p>
+<section class="card"><h2>Your profiles</h2>
+<div id="profile-list"></div>
+<h3>Create profile</h3>
+<input id="p-name" placeholder="Profile name (Work, Study, Family...)" style="width:60%">
+<button id="p-create" class="primary">Create and open</button>
+<button id="p-guest">Open guest window</button></section>
+
+<section class="card"><h2>Import from another browser</h2>
+<p class="muted">Bring bookmarks, history, passwords, cookies, addresses, payment cards
+and search engines from Chrome, Edge, Brave, Opera, Vivaldi, Chromium or Firefox into
+this profile. Everything is imported locally on this computer.</p>
+<button class="primary" onclick="nav('uranium://import')">Open import wizard</button></section>
+
+<section class="card"><h2>Installed web apps</h2>
+<p class="muted">Install the current site as an app from the menu or right-click menu.
+Apps open in their own window without browser chrome.</p>
+<div id="webapps"></div></section>
+
+<section class="card"><h2>Portable mode</h2>
+<p class="muted" id="portable-status"></p>
+<p class="muted">Create an empty file named <code>portable</code> next to UraniumBrowser.exe and
+Uranium will keep all data in a <code>goose-data</code> folder beside the executable, so you can
+carry it on a USB drive.</p></section>
+</main>
+<script src="../icons.js"></script><script src="internal.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+async function render() {
+  const d = await gooseInternal.data();
+  applyTheme(d.settings);
+  const prof = d.profiles || { profiles: ['Default'], current: 'Default' };
+  const box = $('profile-list'); box.innerHTML = '';
+  for (const name of prof.profiles) {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+    row.querySelector('.t').textContent = name;
+    row.querySelector('.u').textContent = name === prof.current ? 'Current profile' : 'Separate data folder';
+    if (name !== prof.current) {
+      const open = document.createElement('button'); open.textContent = 'Open';
+      open.className = 'primary';
+      open.onclick = () => gooseInternal.action('v3:profile-launch', name);
+      row.appendChild(open);
+      if (name !== 'Default') {
+        const del = document.createElement('button'); del.textContent = 'Delete';
+        del.onclick = async () => {
+          if (confirm('Delete profile "' + name + '" and all its data?')) {
+            await gooseInternal.action('v3:profile-delete', name);
+            render();
+          }
+        };
+        row.appendChild(del);
+      }
+    }
+    box.appendChild(row);
+  }
+  const apps = (d.v3 && d.v3.webApps) || [];
+  const ab = $('webapps'); ab.innerHTML = '';
+  if (!apps.length) ab.innerHTML = '<p class="muted">No web apps installed yet.</p>';
+  for (const a of apps) {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+    row.querySelector('.t').textContent = a.name;
+    row.querySelector('.u').textContent = a.url;
+    const open = document.createElement('button'); open.textContent = 'Open app';
+    open.onclick = () => gooseInternal.action('v3:webapp-launch', a.url);
+    const del = document.createElement('button'); del.textContent = 'Remove';
+    del.onclick = async () => {
+      const list = apps.filter(x => x.url !== a.url);
+      await gooseInternal.action('v3:set', { key: 'webApps', value: list });
+      render();
+    };
+    row.append(open, del);
+    ab.appendChild(row);
+  }
+  $('portable-status').textContent = d.v3 && d.v3.portable
+    ? 'Portable mode is ON: data is stored beside the executable.'
+    : 'Portable mode is off.';
+  paintIcons();
+}
+$('p-create').onclick = async () => {
+  const name = $('p-name').value.trim();
+  if (!name) return;
+  const r = await gooseInternal.action('v3:profile-create', name);
+  if (r && r.ok) { await gooseInternal.action('v3:profile-launch', r.name); render(); }
+  else alert((r && r.error) || 'Could not create profile');
+};
+$('p-guest').onclick = () => gooseInternal.action('v3:profile-launch', 'Guest');
+render();
+</script></body></html>

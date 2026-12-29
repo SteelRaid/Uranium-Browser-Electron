@@ -1,0 +1,292 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Extensions</title>
+<link rel="stylesheet" href="internal.css"></head><body><main class="wide">
+<h1><span data-icon="puzzle" data-size="28"></span>Extensions</h1>
+<div class="notice"><span data-icon="info" data-size="19"></span>
+  <div>Install extensions from the <b>Chrome Web Store</b> (below), from a
+  <b>.crx</b> or <b>.zip</b> file, Firefox add-ons from a <b>.xpi</b> file, or
+  load an unpacked extension folder. Electron supports a <b>subset</b> of
+  Chrome extension APIs: content scripts and many <code>chrome.*</code> APIs
+  work; Manifest V3 service workers and some APIs are limited, so some store
+  extensions will partly or fully not work. Load errors are shown on each
+  card below. Firefox-specific APIs will not work.</div>
+</div>
+<section class="card" id="webstore-card"><h2>Chrome Web Store</h2>
+<p class="muted">Open the store, find an extension, and use the
+<b>Add to Uranium Browser</b> banner at the top of the window. Or paste a
+store link or extension ID here. The package is downloaded from Google only
+when you click Install, and you confirm the name, version and permissions
+before anything is installed. No bulk installs. Paid or private extensions
+may need a Google sign-in, which Google may block in embedded browsers.</p>
+<div class="toolbar">
+  <button class="btn primary" id="webstore-open"><span data-icon="puzzle" data-size="15"></span>Get extensions from Chrome Web Store</button>
+</div>
+<div class="toolbar">
+  <input type="text" id="webstore-input" style="flex:1;min-width:260px"
+    placeholder="Paste a Chrome Web Store link or extension ID">
+  <button class="btn primary" id="webstore-install">Install</button>
+  <span class="muted" id="webstore-status"></span>
+</div>
+<label class="switch-row"><span>Automatically check store extensions for updates
+<span class="hint">Notify only: nothing is downloaded or installed without your click</span></span>
+<input type="checkbox" id="webstore-autocheck"></label>
+</section>
+<div class="toolbar">
+  <button class="btn primary" id="install-file"><span data-icon="upload" data-size="15"></span>Install from file (.crx / .zip / .xpi)</button>
+  <button class="btn" id="install-unpacked"><span data-icon="folder" data-size="15"></span>Load unpacked folder</button>
+  <span class="spacer"></span>
+  <span class="muted" id="status"></span>
+</div>
+<div class="dropzone" id="drop">
+  <span data-icon="download" data-size="30"></span>
+  Drag and drop a .crx, .zip or .xpi file here to install it
+</div>
+<h2 style="margin-top:30px">Built-in extensions</h2>
+<p class="muted">Pre-installed with Uranium Browser. uBlock Origin and Dark Reader are the real
+open-source extensions from their official GitHub releases (licences included in the app folder).
+Urban VPN is proprietary and is <b>not</b> bundled — install it yourself from its .crx file;
+the built-in <a href="#" onclick="nav('uranium://vpn');return false">VPN panel</a> explains how
+and provides a proxy client.</p>
+<div class="grid" id="builtin-grid"></div>
+<section class="card"><h2>Filter-list subscriptions</h2>
+<p class="muted">EasyList-style lists parsed by Uranium Browser: network rules (||domain^) block requests,
+cosmetic rules (##selector) hide page elements. The real uBlock Origin above does its own
+full filtering when enabled.</p>
+<div id="filter-lists"></div>
+<div class="toolbar"><button class="btn primary" id="fl-update">Update all enabled lists</button>
+<span class="muted" id="fl-status"></span></div>
+<label class="switch-row"><span>Strict blocking mode
+<span class="hint">Block third-party scripts, frames and objects on every site (can break sites)</span></span>
+<input type="checkbox" id="strict"></label>
+</section>
+<h2 style="margin-top:30px">Installed extensions</h2>
+<div class="grid" id="grid"></div>
+<p class="muted" id="empty" style="display:none">No extensions installed yet.</p>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+const status = (msg) => { document.getElementById('status').textContent = msg; };
+function render(exts) {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  document.getElementById('empty').style.display = exts.length ? 'none' : 'block';
+  for (const e of exts) {
+    const card = document.createElement('div'); card.className = 'ext-card';
+    const head = document.createElement('div'); head.className = 'ext-head';
+    head.innerHTML = (e.icon
+      ? `<img src="${e.icon}" alt="">`
+      : `<span class="ext-ic">${icon('puzzle', 38)}</span>`) +
+      `<div class="grow" style="flex:1;min-width:0">
+         <div class="ext-name">${esc(e.name)}</div>
+         <div class="ext-meta">Version ${esc(e.version || '?')} · Manifest V${e.manifestVersion} · ${esc(e.source)}${e.storeId ? ' · Store ID ' + esc(e.storeId) : ''}${e.updateAvailable ? ' · Update available: ' + esc(e.updateAvailable) : ''}</div>
+       </div>`;
+    const desc = document.createElement('div'); desc.className = 'ext-desc';
+    desc.textContent = e.description || 'No description.';
+    card.append(head, desc);
+    if (e.error) {
+      const err = document.createElement('div'); err.className = 'ext-error';
+      err.textContent = 'Failed to load: ' + e.error;
+      card.appendChild(err);
+    }
+    const foot = document.createElement('div'); foot.className = 'ext-foot';
+    if (e.options && e.loadedId) {
+      const opt = document.createElement('button'); opt.className = 'btn small';
+      opt.innerHTML = icon('settings', 14) + 'Options';
+      opt.onclick = () => gooseInternal.action('extension:options', e.key);
+      foot.appendChild(opt);
+    }
+    if (e.storeId) {
+      const check = document.createElement('button'); check.className = 'btn small';
+      check.textContent = 'Check for updates';
+      check.onclick = async () => {
+        check.disabled = true; check.textContent = 'Checking...';
+        const r = await gooseInternal.action('extension:webstore-check-update', e.key);
+        status(r && r.ok
+          ? (r.updateAvailable
+              ? e.name + ': update ' + r.latest + ' available (you have ' + r.current + ')'
+              : e.name + ' is up to date (' + r.current + ')')
+          : ('Update check failed: ' + ((r && r.error) || 'unknown error')));
+        load();
+      };
+      foot.appendChild(check);
+      if (e.updateAvailable) {
+        const upd = document.createElement('button'); upd.className = 'btn small primary';
+        upd.textContent = 'Update to ' + e.updateAvailable;
+        upd.onclick = async () => {
+          upd.disabled = true; upd.textContent = 'Downloading...';
+          const r = await gooseInternal.action('extension:webstore-install', e.storeId);
+          status(r && r.ok ? ('Updated ' + r.name + ' to ' + r.version)
+            : (r && r.canceled ? 'Update cancelled'
+               : 'Update failed: ' + ((r && r.error) || 'unknown error')));
+          load();
+        };
+        foot.appendChild(upd);
+      }
+    }
+    const remove = document.createElement('button'); remove.className = 'btn small danger';
+    remove.innerHTML = icon('trash', 14) + 'Remove';
+    remove.onclick = async () => { await gooseInternal.action('extension:remove', e.key); load(); };
+    foot.appendChild(remove);
+    const spacer = document.createElement('span'); spacer.className = 'spacer';
+    foot.appendChild(spacer);
+    const label = document.createElement('span');
+    label.className = 'muted'; label.textContent = e.enabled ? 'On' : 'Off';
+    const toggle = document.createElement('label'); toggle.className = 'toggle';
+    toggle.innerHTML = `<input type="checkbox" ${e.enabled ? 'checked' : ''}><span class="track"></span>`;
+    toggle.querySelector('input').onchange = async (ev) => {
+      await gooseInternal.action('extension:toggle', { key: e.key, enabled: ev.target.checked });
+      load();
+    };
+    foot.append(label, toggle);
+    card.appendChild(foot);
+    grid.appendChild(card);
+  }
+}
+const BUILTINS = [
+  ['ublock', 'uBlock Origin', 'Real uBlock Origin from gorhill/uBlock GitHub releases (GPL-3.0). Full filter engine: network + cosmetic filtering, dashboard, logger.'],
+  ['darkreader', 'Dark Reader', 'Real Dark Reader from darkreader GitHub releases (MIT). Dynamic dark mode for websites. Settings: uranium://darkreader'],
+  ['translator', 'Translator', 'Translate pages and selections (toolbar/menu).'],
+  ['passwords', 'Password manager', 'Save and autofill passwords, generator, TOTP authenticator.'],
+  ['screenshot', 'Screenshot + editor', 'Capture page or full page, annotate in Tools.'],
+  ['reader', 'Reader mode', 'Clean article view and reading list.'],
+  ['jsonViewer', 'JSON / Markdown / XML viewer', 'Pretty viewers for data files, plus ePub reader in Tools.'],
+  ['cookieEditor', 'Cookie + storage editor', 'Edit cookies and site storage in Developer tools.'],
+  ['uaSwitcher', 'User-agent switcher', 'Chrome, Firefox, iPhone and custom user agents in Network settings.'],
+  ['tabSuspender', 'Tab suspender', 'Memory saver discards idle tabs to free RAM.'],
+  ['videoHelper', 'Video helper', 'Video enhancer bar, media detection and download of direct files.'],
+  ['writing', 'Writing suggestions', 'Basic spelling/grammar hints while typing (double spaces, repeated words, capitalisation).'],
+];
+let DATA = null;
+function renderBuiltins() {
+  const grid = document.getElementById('builtin-grid');
+  grid.innerHTML = '';
+  const v3 = DATA.v3 || {};
+  const info = DATA.builtinExtensions || {};
+  for (const [id, name, desc] of BUILTINS) {
+    const card = document.createElement('div'); card.className = 'ext-card';
+    const extra = info[id]
+      ? 'Version ' + info[id].version + ' · Manifest V' + info[id].manifestVersion +
+        ' · ' + (info[id].loaded ? 'loaded' : 'not loaded') +
+        (info[id].error ? ' · error: ' + info[id].error : '')
+      : 'Built into Uranium Browser';
+    card.innerHTML = '<div class="ext-head"><span class="ext-ic">' + icon('puzzle', 38) +
+      '</span><div class="grow" style="flex:1;min-width:0"><div class="ext-name"></div>' +
+      '<div class="ext-meta">Built-in · ' + esc(extra) + '</div></div></div>' +
+      '<div class="ext-desc"></div>';
+    card.querySelector('.ext-name').textContent = name;
+    card.querySelector('.ext-desc').textContent = desc;
+    const foot = document.createElement('div'); foot.className = 'ext-foot';
+    if (id === 'darkreader') {
+      const b = document.createElement('button'); b.className = 'btn small';
+      b.textContent = 'Settings';
+      b.onclick = () => nav('uranium://darkreader');
+      foot.appendChild(b);
+    }
+    if (id === 'ublock' && info.ublock && info.ublock.id) {
+      const b = document.createElement('button'); b.className = 'btn small';
+      b.textContent = 'Dashboard';
+      b.onclick = () => nav('chrome-extension://' + info.ublock.id + '/dashboard.html', true);
+      foot.appendChild(b);
+    }
+    const spacer = document.createElement('span'); spacer.className = 'spacer';
+    foot.appendChild(spacer);
+    const enabled = !v3.builtin || v3.builtin[id] !== false;
+    const label = document.createElement('span');
+    label.className = 'muted'; label.textContent = enabled ? 'On' : 'Off';
+    const toggle = document.createElement('label'); toggle.className = 'toggle';
+    toggle.innerHTML = '<input type="checkbox"' + (enabled ? ' checked' : '') +
+      '><span class="track"></span>';
+    toggle.querySelector('input').onchange = async (ev) => {
+      await gooseInternal.action('v3:builtin-set', { id, enabled: ev.target.checked });
+      load();
+    };
+    foot.append(label, toggle);
+    card.appendChild(foot);
+    grid.appendChild(card);
+  }
+  const fl = document.getElementById('filter-lists');
+  fl.innerHTML = '';
+  const lists = v3.filterLists || [];
+  lists.forEach(list => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+    row.querySelector('.t').textContent = list.name;
+    row.querySelector('.u').textContent = list.url + ' · ' + (list.rules || 0) + ' rules' +
+      (list.updated ? ' · updated ' + fmtTime(list.updated) : ' · never updated') +
+      (list.error ? ' · error: ' + list.error : '');
+    const toggle = document.createElement('label'); toggle.className = 'toggle';
+    toggle.innerHTML = '<input type="checkbox"' + (list.enabled ? ' checked' : '') +
+      '><span class="track"></span>';
+    toggle.querySelector('input').onchange = async (ev) => {
+      list.enabled = ev.target.checked;
+      await gooseInternal.action('v3:set', { key: 'filterLists', value: lists });
+    };
+    row.appendChild(toggle);
+    fl.appendChild(row);
+  });
+  document.getElementById('strict').checked = !!v3.strictBlocking;
+  paintIcons();
+}
+document.getElementById('fl-update').onclick = async () => {
+  const st = document.getElementById('fl-status');
+  st.textContent = 'Downloading lists...';
+  const r = await gooseInternal.action('v3:filterlists-update');
+  st.textContent = r && r.ok
+    ? 'Loaded ' + r.domains + ' blocked domains and ' + r.cosmetic + ' cosmetic rules.'
+    : 'Update failed.';
+  load();
+};
+document.getElementById('strict').onchange = async (ev) => {
+  await gooseInternal.action('v3:set', { key: 'strictBlocking', value: ev.target.checked });
+};
+function load() {
+  gooseInternal.data().then(d => {
+    applyTheme(d.settings); DATA = d; render(d.extensions); renderBuiltins();
+    document.getElementById('webstore-autocheck').checked =
+      !!(d.settings && d.settings.extensionAutoUpdateCheck);
+  });
+}
+load();
+async function install(action) {
+  status('Installing...');
+  const res = await gooseInternal.action(action);
+  if (!res || res.canceled) { status(''); return; }
+  status(res.ok ? ('Installed ' + res.name + (res.error ? ' (load error: ' + res.error + ')' : ''))
+                : ('Failed: ' + res.error));
+  load();
+}
+document.getElementById('webstore-open').onclick = () =>
+  gooseInternal.action('extension:webstore-open');
+document.getElementById('webstore-autocheck').onchange = (ev) =>
+  gooseInternal.setSettings({ extensionAutoUpdateCheck: ev.target.checked });
+document.getElementById('webstore-install').onclick = async () => {
+  const input = document.getElementById('webstore-input').value.trim();
+  const st = document.getElementById('webstore-status');
+  if (!input) { st.textContent = 'Paste a store link or extension ID first.'; return; }
+  st.textContent = 'Downloading from Google...';
+  const r = await gooseInternal.action('extension:webstore-install', input);
+  st.textContent = r && r.ok
+    ? ('Installed ' + r.name + ' ' + r.version +
+       (r.error ? ' (load error: ' + r.error + ')' : ''))
+    : (r && r.canceled ? 'Install cancelled.'
+       : 'Failed: ' + ((r && r.error) || 'unknown error'));
+  if (r && r.ok) document.getElementById('webstore-input').value = '';
+  load();
+};
+document.getElementById('install-file').onclick = () => install('extension:install-file');
+document.getElementById('install-unpacked').onclick = () => install('extension:install-unpacked');
+const drop = document.getElementById('drop');
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', async (e) => {
+  e.preventDefault(); drop.classList.remove('over');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  const p = gooseInternal.filePath(file);
+  if (!p) { status('Could not read that file.'); return; }
+  status('Installing ' + file.name + '...');
+  const res = await gooseInternal.action('extension:install-path', p);
+  status(res && res.ok ? ('Installed ' + res.name) : ('Failed: ' + (res && res.error)));
+  load();
+});
+</script></body></html>

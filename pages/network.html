@@ -1,0 +1,250 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Network and DNS</title>
+<link rel="stylesheet" href="internal.css"></head><body><main class="wide">
+<h1><span data-icon="wifi" data-size="28"></span>Network and DNS</h1>
+<p class="muted" id="net-summary">Loading...</p>
+
+<div class="card">
+  <h2>Encrypted DNS (DNS-over-HTTPS)</h2>
+  <label class="switch"><span>Mode<span class="hint" id="doh-hint">Restart the browser to apply changes</span></span>
+    <select id="doh-mode">
+      <option value="automatic">Automatic (DoH with fallback)</option>
+      <option value="secure">Secure only (DoH or nothing)</option>
+      <option value="off">Off (plain DNS)</option>
+    </select></label>
+  <label class="switch"><span>Provider</span>
+    <select id="doh-provider">
+      <option value="cloudflare">Cloudflare 1.1.1.1</option>
+      <option value="google">Google 8.8.8.8</option>
+      <option value="quad9">Quad9</option>
+      <option value="adguard">AdGuard (blocks ads/trackers at DNS)</option>
+      <option value="custom">Custom URL</option>
+    </select></label>
+  <label class="switch"><span>Custom DoH URL</span>
+    <input type="text" id="doh-custom" placeholder="https://dns.example/dns-query" style="min-width:300px"></label>
+</div>
+
+<div class="card">
+  <h2>Proxy</h2>
+  <label class="switch"><span>Proxy mode<span class="hint">Applies immediately to new requests. Manual settings also need host and port.</span></span>
+    <select id="proxy-mode">
+      <option value="system">System / environment</option>
+      <option value="none">No proxy (direct)</option>
+      <option value="manual">Manual</option>
+      <option value="pac">PAC script URL</option>
+    </select></label>
+  <label class="switch"><span>Proxy type</span>
+    <select id="proxy-type">
+      <option value="http">HTTP</option>
+      <option value="https">HTTPS</option>
+      <option value="socks5">SOCKS5</option>
+      <option value="socks4">SOCKS4</option>
+    </select></label>
+  <label class="switch"><span>Host and port</span>
+    <span style="display:flex;gap:8px">
+      <input type="text" id="proxy-host" placeholder="127.0.0.1" style="min-width:200px">
+      <input type="number" id="proxy-port" placeholder="8080" style="width:110px">
+    </span></label>
+  <label class="switch"><span>Bypass list<span class="hint">Comma-separated hosts that skip the proxy. &lt;local&gt; means local network.</span></span>
+    <input type="text" id="proxy-bypass" style="min-width:300px"></label>
+  <label class="switch"><span>PAC script URL</span>
+    <input type="text" id="proxy-pac" placeholder="https://example.com/proxy.pac" style="min-width:300px"></label>
+  <div class="toolbar">
+    <button class="btn" id="proxy-apply"><span data-icon="check" data-size="15"></span>Apply proxy</button>
+    <button class="btn" id="proxy-test"><span data-icon="gauge" data-size="15"></span>Test connection</button>
+    <span class="muted" id="proxy-status"></span>
+  </div>
+  <p class="muted">If your proxy needs a username and password, the browser asks when the
+  proxy challenges. Credentials are not stored by Uranium Browser.</p>
+</div>
+
+<div class="card">
+  <h2>Identity and protocols</h2>
+  <label class="switch"><span>User-Agent<span class="hint">What sites see as your browser/device. Applies to new requests; reload pages to see the change.</span></span>
+    <select id="ua-preset">
+      <option value="default">Default (Chrome-like)</option>
+      <option value="chrome-windows">Chrome on Windows</option>
+      <option value="chrome-android">Chrome on Android</option>
+      <option value="safari-iphone">Safari on iPhone</option>
+      <option value="firefox">Firefox on Windows</option>
+      <option value="custom">Custom string</option>
+    </select></label>
+  <label class="switch"><span>Custom User-Agent</span>
+    <input type="text" id="ua-custom" style="min-width:340px" placeholder="Mozilla/5.0 ..."></label>
+  <label class="switch"><span>HTTP/3 (QUIC)<span class="hint">Faster connections to supporting sites. Restart to apply.</span></span>
+    <input type="checkbox" id="quic"></label>
+  <label class="switch"><span>Minimum TLS version<span class="hint">Restart to apply. TLS 1.2 blocks very old insecure servers.</span></span>
+    <select id="tls-min">
+      <option value="default">Browser default</option>
+      <option value="tls1.2">TLS 1.2</option>
+      <option value="tls1.3">TLS 1.3 only (strict, may break sites)</option>
+    </select></label>
+  <label class="switch"><span>Prefetch and prerender<span class="hint">Off stops speculative DNS lookups and page prerendering. Restart to apply.</span></span>
+    <input type="checkbox" id="prefetch"></label>
+  <label class="switch"><span>Prefer IPv4 (disable IPv6)<span class="hint">Only if your network has broken IPv6. Restart to apply.</span></span>
+    <input type="checkbox" id="ipv4"></label>
+  <label class="switch"><span>WebRTC IP leak protection<span class="hint">Restart to apply</span></span>
+    <select id="webrtc">
+      <option value="disable_non_proxied_udp">Protect (recommended)</option>
+      <option value="default_public_interface_only">Public interface only</option>
+      <option value="default">Off (browser default)</option>
+    </select></label>
+</div>
+
+<div class="card">
+  <h2>Data saver</h2>
+  <label class="switch"><span>Block images everywhere<span class="hint">Big bandwidth saving on slow connections. Per-site control is in the shield.</span></span>
+    <input type="checkbox" id="block-images"></label>
+  <label class="switch"><span>Block JavaScript everywhere<span class="hint">Very fast and private, but many sites will not work. Per-site control is in the shield.</span></span>
+    <input type="checkbox" id="block-js"></label>
+  <label class="switch"><span>Disable cache<span class="hint">Clears cache now and on each settings change; pages always re-download</span></span>
+    <input type="checkbox" id="disable-cache"></label>
+  <label class="switch"><span>Cache size<span class="hint" id="cache-size">Measuring...</span></span>
+    <button class="btn small" id="cache-clear">Clear cache</button></label>
+  <p class="muted" id="bandwidth"></p>
+</div>
+
+<div class="card">
+  <h2>Network tools</h2>
+  <div class="toolbar">
+    <input type="text" id="tool-host" placeholder="example.com" style="min-width:240px">
+    <button class="btn" id="tool-dns"><span data-icon="globe" data-size="15"></span>DNS lookup</button>
+    <button class="btn" id="tool-latency"><span data-icon="gauge" data-size="15"></span>Latency check</button>
+    <button class="btn" id="tool-cert"><span data-icon="lock" data-size="15"></span>Certificate</button>
+  </div>
+  <pre id="tool-out" class="muted" style="white-space:pre-wrap;word-break:break-all"></pre>
+  <div class="toolbar">
+    <button class="btn" id="tool-ip"><span data-icon="map-pin" data-size="15"></span>Show my public IP</button>
+    <span class="muted">Only fetched when you click — the lookup service sees your IP, like any site.</span>
+    <span id="ip-out" style="font-weight:600"></span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Cookies</h2>
+  <div class="toolbar">
+    <input type="text" id="cookie-domain" placeholder="Filter by domain (empty = all)" style="min-width:260px">
+    <button class="btn" id="cookie-list"><span data-icon="cookie" data-size="15"></span>List cookies</button>
+    <span class="muted" id="cookie-status"></span>
+  </div>
+  <div id="cookies"></div>
+</div>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const set = (patch) => gooseInternal.setSettings(patch);
+const fmtBytes = (n) => n > 1e9 ? (n / 1e9).toFixed(2) + ' GB'
+  : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n > 1e3 ? (n / 1e3).toFixed(1) + ' KB' : n + ' B';
+gooseInternal.data().then(async d => {
+  applyTheme(d.settings);
+  const s = d.settings;
+  $('net-summary').textContent = 'Encrypted DNS: ' + (d.dohApplied ? d.dohApplied.mode +
+    (d.dohApplied.template ? ' via ' + d.dohApplied.template : '') : 'automatic') +
+    ' · Proxy: ' + (s.proxyMode || 'system') + ' · Browser memory: about ' + d.memoryMB + ' MB';
+  $('doh-mode').value = s.dohMode || 'automatic';
+  $('doh-provider').value = s.dohProvider || 'cloudflare';
+  $('doh-custom').value = s.dohCustom || '';
+  if (d.dohApplied) $('doh-hint').textContent = 'Currently active: ' + d.dohApplied.mode +
+    (d.dohApplied.template ? ' via ' + d.dohApplied.template : '') + '. Restart to apply changes.';
+  $('proxy-mode').value = s.proxyMode || 'system';
+  $('proxy-type').value = s.proxyType || 'http';
+  $('proxy-host').value = s.proxyHost || '';
+  $('proxy-port').value = s.proxyPort || '';
+  $('proxy-bypass').value = s.proxyBypass || '<local>';
+  $('proxy-pac').value = s.proxyPac || '';
+  $('ua-preset').value = s.userAgentPreset || 'default';
+  $('ua-custom').value = s.userAgentCustom || '';
+  $('quic').checked = s.quic !== false;
+  $('tls-min').value = s.tlsMin || 'default';
+  $('prefetch').checked = s.prefetch !== false;
+  $('ipv4').checked = !!s.ipv4First;
+  $('webrtc').value = s.webrtcPolicy || 'disable_non_proxied_udp';
+  $('block-images').checked = !!s.dataSaverImages;
+  $('block-js').checked = !!s.blockJavaScript;
+  $('disable-cache').checked = !!s.disableCache;
+  const bytes = d.privacyStats ? (d.privacyStats.bytes || 0) : 0;
+  $('bandwidth').textContent = 'Bandwidth this profile (approximate, from content-length headers): ' + fmtBytes(bytes) + ' downloaded.';
+  const cache = await gooseInternal.action('network:cache-size');
+  $('cache-size').textContent = cache && cache.ok ? fmtBytes(cache.bytes) : 'Unavailable';
+});
+$('doh-mode').onchange = e => set({ dohMode: e.target.value });
+$('doh-provider').onchange = e => set({ dohProvider: e.target.value });
+$('doh-custom').onchange = e => set({ dohCustom: e.target.value.trim() });
+$('proxy-apply').onclick = async () => {
+  set({
+    proxyMode: $('proxy-mode').value, proxyType: $('proxy-type').value,
+    proxyHost: $('proxy-host').value.trim(), proxyPort: $('proxy-port').value.trim(),
+    proxyBypass: $('proxy-bypass').value.trim() || '<local>', proxyPac: $('proxy-pac').value.trim(),
+  });
+  await gooseInternal.action('network:apply');
+  $('proxy-status').textContent = 'Proxy settings applied.';
+};
+$('proxy-test').onclick = async () => {
+  $('proxy-status').textContent = 'Testing...';
+  const res = await gooseInternal.action('network:proxy-test');
+  $('proxy-status').textContent = res && res.ok
+    ? 'Connected: HTTP ' + res.status + ' in ' + res.ms + ' ms (route: ' + res.resolved + ')'
+    : 'Failed: ' + ((res && res.error) || 'unknown error');
+};
+$('ua-preset').onchange = e => set({ userAgentPreset: e.target.value });
+$('ua-custom').onchange = e => set({ userAgentCustom: e.target.value.trim() });
+$('quic').onchange = e => set({ quic: e.target.checked });
+$('tls-min').onchange = e => set({ tlsMin: e.target.value });
+$('prefetch').onchange = e => set({ prefetch: e.target.checked });
+$('ipv4').onchange = e => set({ ipv4First: e.target.checked });
+$('webrtc').onchange = e => set({ webrtcPolicy: e.target.value });
+$('block-images').onchange = e => set({ dataSaverImages: e.target.checked });
+$('block-js').onchange = e => set({ blockJavaScript: e.target.checked });
+$('disable-cache').onchange = e => set({ disableCache: e.target.checked });
+$('cache-clear').onclick = async () => {
+  await gooseInternal.action('network:cache-clear');
+  $('cache-size').textContent = 'Cleared';
+};
+const host = () => $('tool-host').value.trim().replace(/^https?:\/\//, '').split('/')[0];
+$('tool-dns').onclick = async () => {
+  $('tool-out').textContent = 'Looking up...';
+  const r = await gooseInternal.action('network:dns', host());
+  $('tool-out').textContent = JSON.stringify(r, null, 2);
+};
+$('tool-latency').onclick = async () => {
+  $('tool-out').textContent = 'Measuring TCP connect time to port 443...';
+  const r = await gooseInternal.action('network:latency', host());
+  $('tool-out').textContent = r && r.ok
+    ? 'TCP connect to ' + r.host + ':' + r.port + ' took ' + r.ms + ' ms (this is connection latency, not ICMP ping).'
+    : 'Failed: ' + ((r && r.error) || 'unknown');
+};
+$('tool-cert').onclick = async () => {
+  $('tool-out').textContent = 'Fetching certificate...';
+  const r = await gooseInternal.action('network:cert', host());
+  $('tool-out').textContent = r && r.ok
+    ? ['Host: ' + r.host, 'Protocol: ' + r.protocol, 'Cipher: ' + r.cipher,
+       'Subject: ' + r.subject, 'Issuer: ' + r.issuer,
+       'Valid: ' + r.validFrom + ' to ' + r.validTo,
+       'SHA-256 fingerprint: ' + r.fingerprint256, 'Names: ' + r.san].join('\n')
+    : 'Failed: ' + ((r && r.error) || 'unknown');
+};
+$('tool-ip').onclick = async () => {
+  $('ip-out').textContent = '...';
+  const r = await gooseInternal.action('network:public-ip');
+  try { $('ip-out').textContent = r && r.ok ? JSON.parse(r.ip).ip : 'Failed'; }
+  catch { $('ip-out').textContent = r && r.ok ? r.ip : 'Failed'; }
+};
+$('cookie-list').onclick = async () => {
+  const res = await gooseInternal.action('network:cookies', $('cookie-domain').value.trim());
+  const list = (res && res.cookies) || [];
+  $('cookie-status').textContent = list.length + ' cookies shown (max 200)';
+  $('cookies').innerHTML = list.length
+    ? '<table><tr><th>Name</th><th>Domain</th><th>Flags</th><th></th></tr>' +
+      list.map((c, i) => '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.domain) + esc(c.path) + '</td><td>' +
+        [c.secure ? 'Secure' : '', c.httpOnly ? 'HttpOnly' : '', c.session ? 'Session' : ''].filter(Boolean).join(', ') +
+        '</td><td><button class="btn small" data-cookie="' + i + '">Delete</button></td></tr>').join('') + '</table>'
+    : '<p class="muted">No cookies found.</p>';
+  document.querySelectorAll('[data-cookie]').forEach(btn => {
+    btn.onclick = async () => {
+      await gooseInternal.action('network:cookie-delete', list[Number(btn.dataset.cookie)]);
+      btn.closest('tr').remove();
+    };
+  });
+};
+</script></body></html>

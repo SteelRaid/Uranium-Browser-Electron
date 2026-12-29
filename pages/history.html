@@ -1,0 +1,140 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>History</title>
+<link rel="stylesheet" href="internal.css"></head><body><main class="wide">
+<h1><span data-icon="history" data-size="28"></span>History</h1>
+<div class="toolbar">
+  <input type="text" id="search" placeholder="Search history" style="flex:1">
+  <select id="range">
+    <option value="all">All time</option><option value="hour">Last hour</option>
+    <option value="day">Last 24 hours</option><option value="week">Last 7 days</option>
+  </select>
+  <button class="btn danger" id="clear"><span data-icon="trash" data-size="15"></span>Clear browsing data</button>
+</div>
+<div id="list"><p class="muted">Loading...</p></div>
+<h2 style="margin-top:34px">Recently closed</h2>
+<div id="closed"></div>
+<h2 style="margin-top:34px">Tabs from your last session</h2>
+<p class="muted" id="restore-note"></p>
+<button class="btn primary" id="restore-session" style="display:none">Restore last session</button>
+<div id="session-tabs" style="margin-top:12px"></div>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+let all = [], closedItems = [], sessionTabs = [], archivedTabs = [], HP = {};
+function groupLabel(ts) {
+  const d = new Date(ts), now = new Date();
+  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = startOf(now) - startOf(d);
+  if (diff === 0) return 'Today';
+  if (diff === 86400000) return 'Yesterday';
+  if (diff < 7 * 86400000) return 'Earlier this week';
+  return d.toLocaleDateString([], { month: 'long', year: 'numeric' });
+}
+function rowFor(h, removable) {
+  const r = document.createElement('div'); r.className = 'row';
+  r.innerHTML = (HP.showFavicons === false ? ''
+      : '<img class="fav" src="' + faviconFor(h.url) + '" onerror="this.remove()">') +
+    '<div class="grow"><div class="t"></div><div class="u"></div></div>' +
+    (HP.showTimes === false ? '' : '<div class="when">' + fmtTime(h.time) + '</div>');
+  if (HP.density === 'compact') r.style.padding = '4px 10px';
+  r.querySelector('.t').textContent = h.title || h.url;
+  r.querySelector('.u').textContent = h.url;
+  const mk = (label, fn) => {
+    const b = document.createElement('button');
+    b.className = 'btn small'; b.textContent = label;
+    b.onclick = (e) => { e.stopPropagation(); fn(); };
+    return b;
+  };
+  r.appendChild(mk('Open', () => nav(h.url)));
+  r.appendChild(mk('New tab', () => nav(h.url, true)));
+  if (removable) {
+    const del = document.createElement('button');
+    del.className = 'iconbtn'; del.title = 'Remove from history';
+    del.innerHTML = icon('x', 15);
+    del.onclick = async (e) => {
+      e.stopPropagation();
+      await gooseInternal.action('history:delete', h.url);
+      all = all.filter(x => x.url !== h.url);
+      render();
+    };
+    r.appendChild(del);
+  }
+  r.onclick = () => nav(h.url);
+  r.onauxclick = (e) => { if (e.button === 1) nav(h.url, true); };
+  return r;
+}
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const range = document.getElementById('range').value;
+  const cutoff = range === 'hour' ? Date.now() - 3600000
+    : range === 'day' ? Date.now() - 86400000
+    : range === 'week' ? Date.now() - 7 * 86400000 : 0;
+  let items = all.filter(h => h.time >= cutoff &&
+    (h.title + h.url).toLowerCase().includes(q));
+  items = [...items].sort((a, b) =>
+    HP.sort === 'oldest' ? a.time - b.time : b.time - a.time);
+  const el = document.getElementById('list'); el.innerHTML = '';
+  if (!items.length) {
+    el.innerHTML = '<p class="muted">No history matches.</p>';
+  } else {
+    let lastGroup = '';
+    for (const h of items) {
+      const g = HP.group === 'none' ? ''
+        : HP.group === 'site'
+          ? (() => { try { return new URL(h.url).hostname; } catch { return 'Other'; } })()
+          : groupLabel(h.time);
+      if (g !== lastGroup) {
+        lastGroup = g;
+        const head = document.createElement('h2');
+        head.style.cssText = 'margin:24px 0 8px;font-size:16px';
+        head.textContent = g;
+        el.appendChild(head);
+      }
+      el.appendChild(rowFor(h, true));
+    }
+  }
+  const closedEl = document.getElementById('closed');
+  closedEl.innerHTML = closedItems.length ? '' : '<p class="muted">Nothing recently closed.</p>';
+  closedItems.forEach(h => closedEl.appendChild(rowFor(
+    { title: h.title, url: h.url, time: h.time }, false)));
+  const sessEl = document.getElementById('session-tabs');
+  sessEl.innerHTML = sessionTabs.length ? '' : '<p class="muted">No saved session tabs.</p>';
+  sessionTabs.forEach(t => sessEl.appendChild(rowFor(
+    { title: t.title || t.url, url: t.url, time: Date.now() }, false)));
+  paintIcons();
+}
+gooseInternal.data().then(d => {
+  applyTheme(d.settings);
+  all = d.history || [];
+  HP = (d.v3 && d.v3.historyPrefs) || {};
+  closedItems = d.recentlyClosed || [];
+  sessionTabs = (d.sessionTabs || []).filter(t => t.url && !t.url.startsWith('uranium://'));
+  archivedTabs = (d.archivedSessionTabs || []).filter(t => t.url && !t.url.startsWith('uranium://'));
+  const btn = document.getElementById('restore-session');
+  if (archivedTabs.length) {
+    btn.style.display = '';
+    btn.textContent = 'Restore last session (' + archivedTabs.length + ' tabs)';
+    document.getElementById('restore-note').textContent =
+      'These tabs were not reopened at startup. Restore them all at once:';
+    sessionTabs = archivedTabs;
+  }
+  render();
+});
+document.getElementById('restore-session').onclick = async () => {
+  await gooseInternal.action('session:restore-last');
+  document.getElementById('restore-session').style.display = 'none';
+  document.getElementById('restore-note').textContent = 'Session restored.';
+};
+document.getElementById('search').addEventListener('input', render);
+document.getElementById('range').addEventListener('change', render);
+document.getElementById('clear').onclick = async () => {
+  const range = document.getElementById('range').value;
+  if (!confirm('Clear browsing data for: ' + range + '?')) return;
+  await gooseInternal.action('data:clear',
+    { range, what: { history: true, cookies: false, cache: false } });
+  const d = await gooseInternal.data();
+  all = d.history || [];
+  HP = (d.v3 && d.v3.historyPrefs) || {};
+  render();
+};
+</script></body></html>

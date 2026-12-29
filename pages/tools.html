@@ -1,0 +1,1593 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tools</title>
+<link rel="stylesheet" href="internal.css">
+<style>
+main.wide{max-width:1120px}
+input[type="password"],input[type="url"],input[type="email"]{background:var(--bg3);color:var(--fg);
+  border:1px solid var(--border);border-radius:8px;padding:8px 11px;font:inherit;font-size:14px;outline:none}
+input[type="password"]:focus,input[type="url"]:focus,input[type="email"]:focus{border-color:var(--accent)}
+input[type="range"]{accent-color:var(--accent);vertical-align:middle}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 6px;border-bottom:1px solid var(--bg3);padding-bottom:10px}
+.tab{background:none;border:1px solid transparent;color:var(--fg2);border-radius:20px;padding:7px 14px;
+  cursor:pointer;font-size:13.5px;display:inline-flex;align-items:center;gap:7px;font-family:inherit}
+.tab:hover{background:var(--bg2);color:var(--fg)}
+.tab.active{background:var(--bg3);color:var(--fg);border-color:var(--border)}
+.tab.active .ic{color:var(--accent)}
+.panel{display:none}.panel.active{display:block}
+.panel .lede{color:var(--fg3);font-size:14px;line-height:1.65;margin:8px 0 4px;max-width:820px}
+.status{font-size:13.5px;color:var(--fg3)}
+.status.err{color:var(--danger)}
+.status.ok{color:#81c995}
+body.light .status.ok{color:#137333}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+textarea.code{width:100%;min-height:180px;font-family:Consolas,"Cascadia Mono",Menlo,monospace;
+  font-size:13px;line-height:1.55;resize:vertical;white-space:pre}
+pre.code{background:var(--bg2);border:1px solid var(--bg3);border-radius:12px;padding:16px 18px;
+  font-family:Consolas,"Cascadia Mono",Menlo,monospace;font-size:13px;line-height:1.6;overflow:auto;max-height:560px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:860px){.split{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.field label{font-size:13px;color:var(--fg3);font-weight:600}
+.field .hint{font-size:12.5px;color:var(--fg3);line-height:1.55}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 18px}
+.tree{font-family:Consolas,"Cascadia Mono",Menlo,monospace;font-size:13px;line-height:1.7;
+  background:var(--bg2);border:1px solid var(--bg3);border-radius:12px;padding:14px 18px;overflow:auto;max-height:600px}
+.tree .kids{margin-left:20px;border-left:1px solid var(--bg3);padding-left:12px}
+.tree .tog{background:none;border:none;color:var(--fg3);cursor:pointer;padding:0 4px 0 0;font:inherit;font-size:11px}
+.tree .tog:hover{color:var(--accent)}
+.tree .key{color:var(--accent)}
+.tree .str{color:#81c995}.tree .num{color:#f9ab78}.tree .bool{color:#c58af9}.tree .nul{color:var(--fg3);font-style:italic}
+body.light .tree .str{color:#137333}body.light .tree .num{color:#b06000}body.light .tree .bool{color:#9334e6}
+.tree .cnt{color:var(--fg3);font-size:12px}
+.tree .hit{background:rgba(138,180,248,.22);border-radius:4px}
+.tree .attr{color:#f9ab78}.tree .txt{color:var(--fg2)}
+.errbox{display:none;background:var(--bg2);border:1px solid var(--danger);border-radius:12px;
+  padding:14px 18px;margin:14px 0;font-size:13.5px;line-height:1.65}
+.errbox.show{display:block}
+.errbox pre{font-family:Consolas,Menlo,monospace;font-size:12.5px;overflow:auto;margin:8px 0 0;color:var(--fg2)}
+.md-preview{background:var(--bg2);border:1px solid var(--bg3);border-radius:12px;padding:8px 26px 20px;
+  line-height:1.7;font-size:15px;overflow:auto;max-height:640px;min-height:180px;word-wrap:break-word}
+.md-preview h1{display:block;font-size:28px;border-bottom:1px solid var(--bg3);padding-bottom:8px}
+.md-preview h2{font-size:22px;margin:22px 0 8px}.md-preview h3{font-size:18px;margin:18px 0 6px}
+.md-preview code{background:var(--bg3);border-radius:5px;padding:1px 6px;font-size:13px;
+  font-family:Consolas,Menlo,monospace}
+.md-preview pre{background:var(--bg);border:1px solid var(--bg3);border-radius:10px;padding:14px 16px;overflow:auto}
+.md-preview pre code{background:none;padding:0}
+.md-preview blockquote{border-left:3px solid var(--accent);margin:14px 0;padding:2px 16px;color:var(--fg2)}
+.md-preview img{max-width:100%;border-radius:8px}
+.md-preview table{margin:14px 0}
+.canvas-wrap{background:var(--bg2);border:1px solid var(--bg3);border-radius:12px;padding:14px;
+  overflow:auto;text-align:center;min-height:200px}
+.canvas-wrap canvas{max-width:none}
+.checker{background:repeating-conic-gradient(var(--bg3) 0% 25%,var(--bg2) 0% 50%) 0 0/20px 20px}
+.ctl{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2)}
+.ctl output{min-width:44px;color:var(--fg3);font-size:12.5px}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.seg .btn.active{background:var(--accent);color:#202124;border-color:var(--accent);font-weight:600}
+.epub-frame{width:100%;height:620px;border:1px solid var(--bg3);border-radius:12px;background:#fff}
+.toc{max-height:620px;overflow:auto}
+.toc .row{padding:8px 12px}.toc .row.current{background:var(--bg3)}
+video.preview{width:100%;max-height:520px;background:#000;border-radius:12px;display:none}
+.chatlog{display:flex;flex-direction:column;gap:12px;margin:16px 0;max-height:560px;overflow:auto;padding-right:4px}
+.bubble{max-width:82%;padding:12px 16px;border-radius:16px;line-height:1.65;font-size:14.5px;white-space:pre-wrap;word-wrap:break-word}
+.bubble.user{align-self:flex-end;background:var(--accent);color:#202124;border-bottom-right-radius:4px}
+.bubble.assistant{align-self:flex-start;background:var(--bg2);border:1px solid var(--bg3);border-bottom-left-radius:4px}
+.bubble .who{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.65;margin-bottom:4px}
+.mail-row.unseen .t{font-weight:700}
+.mail-row .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;visibility:hidden}
+.mail-row.unseen .dot{visibility:visible}
+.rec-dot{width:11px;height:11px;border-radius:50%;background:var(--danger);display:none;flex:none}
+.rec-dot.on{display:inline-block;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.kv{display:flex;gap:22px;flex-wrap:wrap;font-size:13.5px;color:var(--fg2);margin:10px 0}
+.kv b{color:var(--fg)}
+</style></head><body><main class="wide">
+<h1><span data-icon="puzzle" data-size="28"></span>Tools</h1>
+<p class="muted">Built-in utilities that run locally in this page. Files you open here are read on
+your device; nothing is uploaded except where a tool says so (AI chat, mail, archive services).</p>
+<div class="tabs" id="tabs" role="tablist"></div>
+
+<!-- 1. JSON -->
+<section class="panel" id="panel-json">
+  <p class="lede">Paste JSON or open a .json file to validate and explore it as a collapsible tree.</p>
+  <div class="toolbar">
+    <button class="btn" id="json-open"><span data-icon="folder" data-size="16"></span>Open .json</button>
+    <button class="btn primary" id="json-format">Format / validate</button>
+    <button class="btn" id="json-minify">Minify</button>
+    <button class="btn" id="json-copy"><span data-icon="copy" data-size="16"></span>Copy pretty</button>
+    <span class="spacer"></span>
+    <input type="text" id="json-search" placeholder="Search keys and values">
+    <span class="status" id="json-status"></span>
+  </div>
+  <div class="errbox" id="json-error"></div>
+  <div class="split">
+    <textarea class="code" id="json-input" spellcheck="false" placeholder='{"paste": "JSON here"}'></textarea>
+    <div>
+      <div class="toolbar" style="margin-top:0">
+        <button class="btn small" id="json-expand">Expand all</button>
+        <button class="btn small" id="json-collapse">Collapse all</button>
+        <span class="status" id="json-stats"></span>
+      </div>
+      <div class="tree" id="json-tree"><span class="muted">Formatted JSON will appear here.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Markdown -->
+<section class="panel" id="panel-md">
+  <p class="lede">Paste Markdown or open a .md file. The preview updates as you type; raw HTML in the
+  source is escaped, never executed.</p>
+  <div class="toolbar">
+    <button class="btn" id="md-open"><span data-icon="folder" data-size="16"></span>Open .md</button>
+    <button class="btn" id="md-copy-html"><span data-icon="copy" data-size="16"></span>Copy HTML</button>
+    <button class="btn" id="md-save"><span data-icon="save" data-size="16"></span>Save .md</button>
+    <span class="spacer"></span><span class="status" id="md-status"></span>
+  </div>
+  <div class="split">
+    <textarea class="code" id="md-input" spellcheck="false" placeholder="# Heading&#10;&#10;Write **Markdown** here."></textarea>
+    <div class="md-preview" id="md-preview"><p class="muted">Preview will appear here.</p></div>
+  </div>
+</section>
+
+<!-- 3. XML -->
+<section class="panel" id="panel-xml">
+  <p class="lede">Paste XML or open a file to check it is well-formed, pretty-print it, and explore
+  the element tree.</p>
+  <div class="toolbar">
+    <button class="btn" id="xml-open"><span data-icon="folder" data-size="16"></span>Open XML</button>
+    <button class="btn primary" id="xml-format">Format / validate</button>
+    <button class="btn" id="xml-copy"><span data-icon="copy" data-size="16"></span>Copy pretty</button>
+    <span class="spacer"></span><span class="status" id="xml-status"></span>
+  </div>
+  <div class="errbox" id="xml-error"></div>
+  <div class="split">
+    <textarea class="code" id="xml-input" spellcheck="false" placeholder="&lt;root&gt;&lt;item id=&quot;1&quot;&gt;text&lt;/item&gt;&lt;/root&gt;"></textarea>
+    <div>
+      <div class="toolbar" style="margin-top:0">
+        <button class="btn small" id="xml-expand">Expand all</button>
+        <button class="btn small" id="xml-collapse">Collapse all</button>
+        <span class="status" id="xml-stats"></span>
+      </div>
+      <div class="tree" id="xml-tree"><span class="muted">Element tree will appear here.</span></div>
+    </div>
+  </div>
+  <h2 style="margin-top:22px">Pretty-printed</h2>
+  <pre class="code" id="xml-pretty">Nothing yet.</pre>
+</section>
+
+<!-- 4. Image tools -->
+<section class="panel" id="panel-image">
+  <p class="lede">Open an image to inspect, rotate, flip and adjust it, then download the edited
+  result as a PNG. Zoom only changes the preview, not the saved file.</p>
+  <div class="toolbar">
+    <button class="btn" id="img-open"><span data-icon="folder" data-size="16"></span>Open image</button>
+    <button class="btn" id="img-rotate"><span data-icon="rotate-cw" data-size="16"></span>Rotate 90&deg;</button>
+    <button class="btn" id="img-flip-h">Flip horizontal</button>
+    <button class="btn" id="img-flip-v">Flip vertical</button>
+    <button class="btn" id="img-reset">Reset edits</button>
+    <span class="spacer"></span>
+    <button class="btn primary" id="img-download" disabled><span data-icon="download" data-size="16"></span>Download PNG</button>
+  </div>
+  <div class="toolbar">
+    <label class="ctl">Zoom <input type="range" id="img-zoom" min="10" max="300" value="100"><output id="img-zoom-out">100%</output></label>
+    <button class="btn small" id="img-fit">Fit width</button>
+    <label class="ctl">Grayscale <input type="range" id="img-gray" min="0" max="100" value="0"><output id="img-gray-out">0%</output></label>
+    <label class="ctl">Sepia <input type="range" id="img-sepia" min="0" max="100" value="0"><output id="img-sepia-out">0%</output></label>
+    <label class="ctl">Brightness <input type="range" id="img-bright" min="20" max="200" value="100"><output id="img-bright-out">100%</output></label>
+    <label class="ctl">Contrast <input type="range" id="img-contrast" min="20" max="200" value="100"><output id="img-contrast-out">100%</output></label>
+    <span class="status" id="img-status"></span>
+  </div>
+  <div class="kv" id="img-info"></div>
+  <div class="canvas-wrap checker"><canvas id="img-canvas" width="0" height="0"></canvas>
+    <p class="muted" id="img-empty">No image open yet. You can also drag an image file onto this panel.</p></div>
+</section>
+
+<!-- 5. ePub -->
+<section class="panel" id="panel-epub">
+  <p class="lede">Open an .epub book. It is unpacked and read entirely on your device; chapters are
+  shown in a sandboxed frame with scripts disabled.</p>
+  <div class="toolbar">
+    <button class="btn" id="epub-open"><span data-icon="book-open" data-size="16"></span>Open .epub</button>
+    <button class="btn" id="epub-prev" disabled><span data-icon="arrow-left" data-size="16"></span>Previous</button>
+    <button class="btn" id="epub-next" disabled>Next<span data-icon="arrow-right" data-size="16"></span></button>
+    <span class="status" id="epub-pos"></span>
+    <span class="spacer"></span>
+    <label class="ctl">Font size
+      <button class="btn small" id="epub-font-minus" aria-label="Smaller text"><span data-icon="minus" data-size="14"></span></button>
+      <output id="epub-font-out">100%</output>
+      <button class="btn small" id="epub-font-plus" aria-label="Larger text"><span data-icon="plus" data-size="14"></span></button>
+    </label>
+    <span class="status" id="epub-status"></span>
+  </div>
+  <div class="errbox" id="epub-error"></div>
+  <h2 id="epub-title"></h2>
+  <p class="muted" id="epub-author"></p>
+  <div class="split" style="grid-template-columns:280px 1fr">
+    <div class="card toc" id="epub-toc" style="margin:0"><p class="muted">Table of contents will appear here.</p></div>
+    <iframe class="epub-frame" id="epub-frame" sandbox="" title="Book chapter"></iframe>
+  </div>
+</section>
+
+<!-- 6. Screenshot editor -->
+<section class="panel" id="panel-shot">
+  <p class="lede">Open an image, or paste one from the clipboard (Ctrl+V anywhere on this tab), then
+  annotate it. Pixelate hides sensitive areas before you share.</p>
+  <div class="toolbar">
+    <button class="btn" id="shot-open"><span data-icon="folder" data-size="16"></span>Open image</button>
+    <button class="btn" id="shot-paste">Paste from clipboard</button>
+    <span class="spacer"></span>
+    <button class="btn" id="shot-undo" disabled>Undo</button>
+    <button class="btn" id="shot-redo" disabled>Redo</button>
+    <button class="btn" id="shot-copy" disabled><span data-icon="copy" data-size="16"></span>Copy PNG</button>
+    <button class="btn primary" id="shot-save" disabled><span data-icon="save" data-size="16"></span>Save PNG</button>
+  </div>
+  <div class="toolbar">
+    <span class="seg" id="shot-tools">
+      <button class="btn small active" data-tool="pen">Pen</button>
+      <button class="btn small" data-tool="rect">Rectangle</button>
+      <button class="btn small" data-tool="arrow">Arrow</button>
+      <button class="btn small" data-tool="text">Text</button>
+      <button class="btn small" data-tool="pixelate">Pixelate</button>
+    </span>
+    <label class="ctl">Colour <input type="color" id="shot-color" value="#f28b82"></label>
+    <label class="ctl">Width <input type="range" id="shot-width" min="1" max="40" value="4"><output id="shot-width-out">4</output></label>
+    <input type="text" id="shot-text" placeholder="Text to place (Text tool, then click image)" style="flex:1;min-width:200px">
+    <span class="status" id="shot-status"></span>
+  </div>
+  <div class="canvas-wrap checker">
+    <canvas id="shot-canvas" width="0" height="0" style="max-width:100%;cursor:crosshair;touch-action:none"></canvas>
+    <p class="muted" id="shot-empty">No image yet. Open one, paste with Ctrl+V, or drag a file onto this panel.</p>
+  </div>
+</section>
+
+<!-- 7. Screen recorder -->
+<section class="panel" id="panel-rec">
+  <p class="lede">Record your screen, a window, or a tab to a WebM video. When you press Start, your
+  operating system shows its own picker so you choose exactly what is shared; Uranium cannot record
+  anything you do not pick there.</p>
+  <div class="toolbar">
+    <button class="btn primary" id="rec-start"><span data-icon="video" data-size="16"></span>Start recording</button>
+    <button class="btn danger" id="rec-stop" disabled>Stop</button>
+    <span class="rec-dot" id="rec-dot"></span>
+    <span class="status" id="rec-timer"></span>
+    <span class="spacer"></span>
+    <button class="btn" id="rec-save" disabled><span data-icon="save" data-size="16"></span>Save .webm</button>
+    <button class="btn" id="rec-discard" disabled><span data-icon="trash" data-size="16"></span>Discard</button>
+  </div>
+  <div class="errbox" id="rec-error"></div>
+  <p class="status" id="rec-status"></p>
+  <video class="preview" id="rec-preview" controls></video>
+  <div class="notice"><span data-icon="info" data-size="18"></span><div>Recording happens locally and
+  the video is only written when you press Save. System audio depends on what the OS picker offers
+  for the source you choose. If recording is unavailable (for example in a headless session), Start
+  will explain why instead of failing silently.</div></div>
+</section>
+
+<!-- 8. Archive tools -->
+<section class="panel" id="panel-archive">
+  <p class="lede">Preserve a page or find an older copy of it. These buttons open public archive
+  services in a new tab; the address you enter is sent to that service.</p>
+  <div class="toolbar">
+    <input type="url" id="arc-url" placeholder="https://example.com/article" style="flex:1;min-width:280px">
+    <span class="status" id="arc-status"></span>
+  </div>
+  <div class="grid">
+    <div class="card" style="margin:0">
+      <h2>Save to the Wayback Machine</h2>
+      <p class="muted">Asks web.archive.org to capture the page now and store a permanent snapshot.
+      Useful before a page changes or disappears. Saving can take a minute on their side.</p>
+      <button class="btn primary" id="arc-save"><span data-icon="save" data-size="16"></span>Save page now</button>
+    </div>
+    <div class="card" style="margin:0">
+      <h2>Latest Wayback snapshot</h2>
+      <p class="muted">Opens the most recent archived copy of the address on web.archive.org. If no
+      snapshot exists, the archive says so and offers to create one.</p>
+      <button class="btn" id="arc-latest"><span data-icon="history" data-size="16"></span>Open latest snapshot</button>
+    </div>
+    <div class="card" style="margin:0">
+      <h2>archive.today</h2>
+      <p class="muted">Opens the newest copy on archive.today, an independent archive that sometimes
+      has pages the Wayback Machine missed (and vice versa).</p>
+      <button class="btn" id="arc-today"><span data-icon="external" data-size="16"></span>Open newest copy</button>
+    </div>
+  </div>
+  <div class="notice"><span data-icon="shield" data-size="18"></span><div>Only archive pages you are
+  allowed to share: a saved snapshot is public. Never submit addresses containing private tokens,
+  reset links, or signed-in account pages.</div></div>
+</section>
+
+<!-- 9. AI -->
+<section class="panel" id="panel-ai">
+  <p class="lede">Chat with any OpenAI-compatible API using your own key. The key is stored encrypted
+  by the browser and is never shown in this page again after you save it; requests are sent by the
+  browser process, not by this page.</p>
+  <div class="notice"><span data-icon="alert" data-size="18"></span><div><b>Privacy:</b> everything you
+  type in the chat below is sent to the endpoint you configure, under that provider's terms. Do not
+  paste passwords, private documents, or other people's personal data. Uranium does not see or store
+  your messages beyond this tab's session.</div></div>
+  <div class="card">
+    <h2>Connection</h2>
+    <div class="form-grid">
+      <div class="field"><label for="ai-endpoint">Endpoint URL</label>
+        <input type="url" id="ai-endpoint" value="https://api.openai.com/v1" spellcheck="false">
+        <span class="hint">Base URL of an OpenAI-compatible API, ending in /v1 for most providers.</span></div>
+      <div class="field"><label for="ai-model">Model</label>
+        <input type="text" id="ai-model" placeholder="gpt-4o-mini" spellcheck="false"></div>
+      <div class="field"><label for="ai-key">API key</label>
+        <input type="password" id="ai-key" placeholder="Paste key, then Save" autocomplete="off">
+        <span class="hint" id="ai-key-hint">Stored encrypted by the browser; leave blank to keep the saved key.</span></div>
+    </div>
+    <div class="toolbar" style="margin-bottom:0">
+      <button class="btn primary" id="ai-save"><span data-icon="key" data-size="16"></span>Save connection</button>
+      <span class="status" id="ai-status"></span>
+    </div>
+  </div>
+  <div class="chatlog" id="ai-log"></div>
+  <div class="toolbar">
+    <textarea id="ai-input" rows="2" placeholder="Ask something... (Enter to send, Shift+Enter for a new line)"
+      style="flex:1;min-width:260px;resize:vertical"></textarea>
+    <button class="btn primary" id="ai-send"><span data-icon="message" data-size="16"></span>Send</button>
+    <button class="btn" id="ai-clear">Clear chat</button>
+    <button class="btn" id="ai-summarise">Summarise current page</button>
+  </div>
+  <p class="status" id="ai-chat-status"></p>
+</section>
+
+<!-- 10. Mail -->
+<section class="panel" id="panel-mail">
+  <p class="lede">A simple mail client over IMAP and SMTP. It needs an <b>app password</b> from your
+  provider (for example a Google or Microsoft app password); OAuth sign-in is not supported, and your
+  normal account password usually will not work. The app password is stored encrypted by the browser
+  and never shown here again.</p>
+  <div class="card">
+    <h2>Account</h2>
+    <div class="form-grid">
+      <div class="field"><label for="mail-imap-host">IMAP host</label>
+        <input type="text" id="mail-imap-host" placeholder="imap.gmail.com" spellcheck="false"></div>
+      <div class="field"><label for="mail-imap-port">IMAP port</label>
+        <input type="number" id="mail-imap-port" value="993" min="1" max="65535"></div>
+      <div class="field"><label for="mail-user">Email address / user</label>
+        <input type="email" id="mail-user" placeholder="you@example.com" spellcheck="false"></div>
+      <div class="field"><label for="mail-pass">App password</label>
+        <input type="password" id="mail-pass" placeholder="Paste app password, then Save" autocomplete="off">
+        <span class="hint">Leave blank to keep the saved password.</span></div>
+      <div class="field"><label for="mail-smtp-host">SMTP host</label>
+        <input type="text" id="mail-smtp-host" placeholder="smtp.gmail.com" spellcheck="false"></div>
+      <div class="field"><label for="mail-smtp-port">SMTP port</label>
+        <input type="number" id="mail-smtp-port" value="587" min="1" max="65535">
+        <span class="hint">587 for STARTTLS, 465 for implicit TLS.</span></div>
+    </div>
+    <div class="toolbar" style="margin-bottom:0">
+      <button class="btn primary" id="mail-save"><span data-icon="key" data-size="16"></span>Save account</button>
+      <button class="btn" id="mail-load"><span data-icon="mail" data-size="16"></span>Load inbox</button>
+      <span class="status" id="mail-status"></span>
+    </div>
+  </div>
+  <div class="split">
+    <div>
+      <h2>Inbox</h2>
+      <div id="mail-list"><p class="muted">No messages loaded yet.</p></div>
+    </div>
+    <div>
+      <h2>Message</h2>
+      <div class="card" id="mail-view" style="margin:0"><p class="muted">Select a message to read it.</p></div>
+      <div class="toolbar"><button class="btn small" id="mail-reply" disabled>Reply</button></div>
+      <h2 style="margin-top:18px">Compose</h2>
+      <div class="field"><label for="mail-to">To</label><input type="email" id="mail-to" spellcheck="false"></div>
+      <div class="field"><label for="mail-subject">Subject</label><input type="text" id="mail-subject"></div>
+      <div class="field"><label for="mail-body">Message</label>
+        <textarea id="mail-body" rows="7" style="resize:vertical"></textarea></div>
+      <div class="toolbar">
+        <button class="btn primary" id="mail-send">Send</button>
+        <span class="status" id="mail-send-status"></span>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+let DATA = { settings: null, v3: {} };
+
+/* ---------- shared helpers ---------- */
+function setStatus(id, msg, kind) {
+  const el = $(id); if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'status' + (kind ? ' ' + kind : '');
+}
+function showError(id, html) {
+  const el = $(id); if (!el) return;
+  if (!html) { el.className = 'errbox'; el.innerHTML = ''; return; }
+  el.className = 'errbox show'; el.innerHTML = html;
+}
+async function act(name, arg) {
+  if (!window.gooseInternal || !gooseInternal.action) throw new Error('Browser bridge unavailable');
+  return gooseInternal.action(name, arg);
+}
+function b64ToBytes(b64) {
+  const bin = atob(b64); const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function bytesToB64(bytes) {
+  let s = ''; const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return btoa(s);
+}
+const b64ToText = (b64) => new TextDecoder('utf-8').decode(b64ToBytes(b64));
+const textToB64 = (t) => bytesToB64(new TextEncoder().encode(t));
+function fmtBytes(n) {
+  if (n == null || isNaN(n)) return '?';
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(2) + ' MB';
+}
+async function openFile(filters) { // -> {name, base64} | null (canceled); throws on error
+  const res = await act('v3:open-file', { filters });
+  if (!res || res.canceled) return null;
+  if (!res.ok) throw new Error(res.error || 'Could not open file');
+  return res;
+}
+async function saveFile(name, base64) { // -> true saved, false canceled
+  const res = await act('v3:save-file', { name, base64 });
+  if (res && res.canceled) return false;
+  if (!res || !res.ok) throw new Error((res && res.error) || 'Could not save file');
+  return true;
+}
+async function copyText(text, statusId) {
+  try { await navigator.clipboard.writeText(text); setStatus(statusId, 'Copied to clipboard.', 'ok'); }
+  catch (e) { setStatus(statusId, 'Copy failed: ' + e.message, 'err'); }
+}
+function canvasToB64Png(canvas) {
+  return canvas.toDataURL('image/png').split(',')[1];
+}
+function mimeForName(name) {
+  const ext = (name || '').split('.').pop().toLowerCase();
+  return { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+    webp: 'image/webp', bmp: 'image/bmp', svg: 'image/svg+xml', avif: 'image/avif',
+    ico: 'image/x-icon' }[ext] || 'application/octet-stream';
+}
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('That file could not be decoded as an image'));
+    img.src = src;
+  });
+}
+function wireDrop(panelId, handler) {
+  const el = $(panelId);
+  el.addEventListener('dragover', (e) => { e.preventDefault(); });
+  el.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handler(f);
+  });
+}
+const fileToB64 = (f) => f.arrayBuffer().then((ab) => bytesToB64(new Uint8Array(ab)));
+
+/* ---------- tabs ---------- */
+const TABS = [
+  ['json', 'JSON', 'code'], ['md', 'Markdown', 'file-text'], ['xml', 'XML', 'code'],
+  ['image', 'Image', 'camera'], ['epub', 'ePub reader', 'book-open'],
+  ['shot', 'Screenshot editor', 'camera'], ['rec', 'Screen recorder', 'video'],
+  ['archive', 'Archive', 'history'], ['ai', 'AI chat', 'message'], ['mail', 'Mail', 'mail'],
+];
+let activeTab = 'json';
+function showTab(id, save) {
+  if (!TABS.some((t) => t[0] === id)) id = 'json';
+  activeTab = id;
+  document.querySelectorAll('#tabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
+  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + id));
+  try { history.replaceState(null, '', '#' + id); } catch (e) { /* file URL */ }
+  if (save) act('v3:set', { key: 'toolsTab', value: id }).catch(() => {});
+}
+(function buildTabs() {
+  const bar = $('tabs');
+  for (const [id, label, ic] of TABS) {
+    const b = document.createElement('button');
+    b.className = 'tab'; b.dataset.tab = id; b.setAttribute('role', 'tab');
+    b.innerHTML = icon(ic, 15) + esc(label);
+    b.onclick = () => showTab(id, true);
+    bar.appendChild(b);
+  }
+})();
+/* ---------- 1. JSON viewer ---------- */
+let jsonValue = undefined, jsonPretty = '';
+function jsonNode(key, value, depth) {
+  const wrap = document.createElement('div');
+  const line = document.createElement('div');
+  const isObj = value !== null && typeof value === 'object';
+  const keyHtml = key === null ? '' : '<span class="key">' + esc(JSON.stringify(key)) + '</span>: ';
+  if (!isObj) {
+    let cls = 'str', shown = JSON.stringify(value);
+    if (typeof value === 'number') cls = 'num';
+    else if (typeof value === 'boolean') cls = 'bool';
+    else if (value === null) cls = 'nul';
+    line.innerHTML = keyHtml + '<span class="' + cls + '">' + esc(shown) + '</span>';
+    line.dataset.search = ((key || '') + ' ' + shown).toLowerCase();
+    wrap.appendChild(line);
+    return wrap;
+  }
+  const entries = Array.isArray(value) ? value.map((v, i) => [String(i), v]) : Object.entries(value);
+  const open = Array.isArray(value) ? '[' : '{', close = Array.isArray(value) ? ']' : '}';
+  const tog = document.createElement('button');
+  tog.className = 'tog'; tog.textContent = depth < 2 ? '▾' : '▸';
+  tog.title = 'Collapse / expand';
+  const head = document.createElement('span');
+  head.innerHTML = keyHtml + open + ' <span class="cnt">' + entries.length +
+    (Array.isArray(value) ? ' items' : ' keys') + '</span>';
+  line.appendChild(tog); line.appendChild(head);
+  line.dataset.search = (key || '').toLowerCase();
+  const kids = document.createElement('div');
+  kids.className = 'kids';
+  kids.style.display = depth < 2 ? '' : 'none';
+  for (const [k, v] of entries) kids.appendChild(jsonNode(k, v, depth + 1));
+  const tail = document.createElement('div'); tail.textContent = close;
+  tog.onclick = () => {
+    const hidden = kids.style.display === 'none';
+    kids.style.display = hidden ? '' : 'none';
+    tog.textContent = hidden ? '▾' : '▸';
+  };
+  wrap.appendChild(line); wrap.appendChild(kids); wrap.appendChild(tail);
+  wrap._kids = kids; wrap._tog = tog;
+  return wrap;
+}
+function jsonStats(value) {
+  let keys = 0, depth = 0;
+  (function walk(v, d) {
+    depth = Math.max(depth, d);
+    if (v && typeof v === 'object') {
+      const es = Object.values(v); keys += es.length;
+      es.forEach((x) => walk(x, d + 1));
+    }
+  })(value, 0);
+  return keys + ' values, depth ' + depth;
+}
+function jsonErrorInfo(text, err) {
+  let pos = null;
+  const m = /position (\d+)/i.exec(err.message || '');
+  if (m) pos = Number(m[1]);
+  if (pos === null || pos > text.length) return { msg: err.message };
+  const before = text.slice(0, pos);
+  const line = before.split('\n').length;
+  const col = pos - before.lastIndexOf('\n');
+  const lines = text.split('\n');
+  const snippet = lines[line - 1] || '';
+  return { msg: err.message, pos, line, col,
+    snippet: snippet + '\n' + ' '.repeat(Math.max(0, col - 1)) + '^' };
+}
+function formatJson() {
+  const text = $('json-input').value;
+  showError('json-error', '');
+  if (!text.trim()) { setStatus('json-status', 'Paste or open some JSON first.', 'err'); return false; }
+  try {
+    jsonValue = JSON.parse(text);
+  } catch (e) {
+    jsonValue = undefined; jsonPretty = '';
+    const info = jsonErrorInfo(text, e);
+    let html = '<b>Invalid JSON.</b> ' + esc(info.msg);
+    if (info.line) html += '<br>Line ' + info.line + ', column ' + info.col +
+      ' (character ' + info.pos + ')<pre>' + esc(info.snippet) + '</pre>';
+    showError('json-error', html);
+    setStatus('json-status', 'Parse error' + (info.line ? ' at line ' + info.line + ', column ' + info.col : ''), 'err');
+    if (info.pos != null) { const ta = $('json-input'); ta.focus(); ta.setSelectionRange(info.pos, Math.min(info.pos + 1, text.length)); }
+    return false;
+  }
+  jsonPretty = JSON.stringify(jsonValue, null, 2);
+  const tree = $('json-tree'); tree.innerHTML = '';
+  tree.appendChild(jsonNode(null, jsonValue, 0));
+  $('json-stats').textContent = jsonStats(jsonValue) + ', ' + fmtBytes(new Blob([text]).size);
+  setStatus('json-status', 'Valid JSON.', 'ok');
+  applyJsonSearch();
+  return true;
+}
+function setJsonExpanded(expand) {
+  $('json-tree').querySelectorAll('.kids').forEach((k) => { k.style.display = expand ? '' : 'none'; });
+  $('json-tree').querySelectorAll('.tog').forEach((t) => { t.textContent = expand ? '▾' : '▸'; });
+}
+function applyJsonSearch() {
+  const q = $('json-search').value.trim().toLowerCase();
+  const lines = $('json-tree').querySelectorAll('[data-search]');
+  let hits = 0;
+  lines.forEach((l) => {
+    const hit = q && l.dataset.search.includes(q);
+    l.classList.toggle('hit', !!hit);
+    if (hit) {
+      hits++;
+      let p = l.parentElement; // expand ancestors so the hit is visible
+      while (p && p.id !== 'json-tree') {
+        if (p.classList.contains('kids')) p.style.display = '';
+        p = p.parentElement;
+      }
+    }
+  });
+  if (q) setStatus('json-status', hits + (hits === 1 ? ' match' : ' matches') + ' for "' + $('json-search').value.trim() + '"', hits ? 'ok' : 'err');
+}
+$('json-format').onclick = formatJson;
+$('json-minify').onclick = () => {
+  if (formatJson()) { $('json-input').value = JSON.stringify(jsonValue); setStatus('json-status', 'Minified.', 'ok'); }
+};
+$('json-copy').onclick = () => {
+  if (!jsonPretty && !formatJson()) return;
+  copyText(jsonPretty, 'json-status');
+};
+$('json-expand').onclick = () => setJsonExpanded(true);
+$('json-collapse').onclick = () => setJsonExpanded(false);
+$('json-search').addEventListener('input', applyJsonSearch);
+$('json-open').onclick = async () => {
+  try {
+    const f = await openFile([{ name: 'JSON', extensions: ['json', 'txt'] }]);
+    if (!f) return;
+    $('json-input').value = b64ToText(f.base64);
+    formatJson();
+    setStatus('json-status', 'Opened ' + f.name + (jsonValue !== undefined ? ' — valid JSON.' : ''), jsonValue !== undefined ? 'ok' : 'err');
+  } catch (e) { setStatus('json-status', e.message, 'err'); }
+};
+
+/* ---------- 2. Markdown viewer ---------- */
+function mdInline(s) { // s is already HTML-escaped
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return '\u0001' + (codes.length - 1) + '\u0001'; });
+  s = s.replace(/!\[([^\]]*)\]\(((?:[^()\s]|\([^)]*\))+)(?:\s+&quot;[^&]*&quot;)?\)/g,
+    (m, alt, src) => '<img alt="' + alt + '" src="' + safeUrl(src, true) + '">');
+  s = s.replace(/\[([^\]]+)\]\(((?:[^()\s]|\([^)]*\))+)(?:\s+&quot;[^&]*&quot;)?\)/g,
+    (m, t, href) => '<a href="' + safeUrl(href) + '">' + t + '</a>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_]+)__/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>').replace(/(^|[^_])_([^_\n]+)_/g, '$1<em>$2</em>');
+  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  s = s.replace(/\u0001(\d+)\u0001/g, (m, i) => '<code>' + codes[Number(i)] + '</code>');
+  return s;
+}
+function safeUrl(u, isImg) {
+  u = u.replace(/&amp;/g, '&').trim();
+  if (/^(https?:|mailto:|#|\/|\.)/i.test(u)) return esc(u);
+  if (isImg && /^data:image\//i.test(u)) return esc(u);
+  return '#';
+}
+function renderMarkdown(src) {
+  const lines = src.replace(/\r\n?/g, '\n').split('\n');
+  const out = []; let i = 0;
+  const isTableSep = (l) => /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(l) && l.includes('-');
+  const splitRow = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+  while (i < lines.length) {
+    const line = lines[i];
+    if (/^\s*```/.test(line)) { // code fence
+      const buf = []; i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++]);
+      i++;
+      out.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
+      continue;
+    }
+    if (!line.trim()) { i++; continue; }
+    const h = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (h) { out.push('<h' + h[1].length + '>' + mdInline(esc(h[2].trim())) + '</h' + h[1].length + '>'); i++; continue; }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
+    if (/^\s*>/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) buf.push(lines[i++].replace(/^\s*>\s?/, ''));
+      out.push('<blockquote>' + renderMarkdown(buf.join('\n')) + '</blockquote>');
+      continue;
+    }
+    if (line.includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+      const head = splitRow(line); i += 2; const rows = [];
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim()) rows.push(splitRow(lines[i++]));
+      out.push('<table><thead><tr>' + head.map((c) => '<th>' + mdInline(esc(c)) + '</th>').join('') +
+        '</tr></thead><tbody>' + rows.map((r) => '<tr>' + head.map((_, j) =>
+          '<td>' + mdInline(esc(r[j] || '')) + '</td>').join('') + '</tr>').join('') + '</tbody></table>');
+      continue;
+    }
+    if (/^\s*([-*+]|\d+[.)])\s+/.test(line)) { // list (indent = nesting)
+      const items = [];
+      while (i < lines.length && /^\s*([-*+]|\d+[.)])\s+/.test(lines[i])) {
+        const m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(lines[i++]);
+        items.push({ indent: m[1].replace(/\t/g, '  ').length, ordered: /\d/.test(m[2]), text: m[3] });
+      }
+      out.push(mdList(items, 0, items[0].indent).html);
+      continue;
+    }
+    const buf = [line.trim()]; i++; // paragraph
+    while (i < lines.length && lines[i].trim() &&
+      !/^(#{1,6}\s|\s*>|\s*```|\s*([-*+]|\d+[.)])\s)/.test(lines[i]) &&
+      !(lines[i].includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1]))) {
+      buf.push(lines[i++].trim());
+    }
+    out.push('<p>' + mdInline(esc(buf.join(' '))) + '</p>');
+  }
+  return out.join('\n');
+}
+function mdList(items, start, baseIndent) {
+  const ordered = items[start].ordered;
+  let html = ordered ? '<ol>' : '<ul>'; let i = start;
+  while (i < items.length && items[i].indent >= baseIndent) {
+    if (items[i].indent > baseIndent) { // nested list inside previous item
+      const sub = mdList(items, i, items[i].indent);
+      html = html.replace(/<\/li>$/, '') + sub.html + '</li>';
+      i = sub.next; continue;
+    }
+    if (items[i].ordered !== ordered) break;
+    const task = /^\[( |x|X)\]\s+(.*)$/.exec(items[i].text);
+    html += task
+      ? '<li><input type="checkbox" disabled' + (task[1] === ' ' ? '' : ' checked') + '> ' + mdInline(esc(task[2])) + '</li>'
+      : '<li>' + mdInline(esc(items[i].text)) + '</li>';
+    i++;
+  }
+  return { html: html + (ordered ? '</ol>' : '</ul>'), next: i };
+}
+let mdTimer = null;
+function updateMd() {
+  const src = $('md-input').value;
+  $('md-preview').innerHTML = src.trim() ? renderMarkdown(src) : '<p class="muted">Preview will appear here.</p>';
+  const words = src.trim() ? src.trim().split(/\s+/).length : 0;
+  setStatus('md-status', words + ' words, ' + src.split('\n').length + ' lines');
+}
+$('md-input').addEventListener('input', () => { clearTimeout(mdTimer); mdTimer = setTimeout(updateMd, 120); });
+$('md-preview').addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  if (a && /^https?:/i.test(a.href)) { e.preventDefault(); nav(a.href, true); }
+});
+$('md-open').onclick = async () => {
+  try {
+    const f = await openFile([{ name: 'Markdown', extensions: ['md', 'markdown', 'txt'] }]);
+    if (!f) return;
+    $('md-input').value = b64ToText(f.base64); updateMd();
+    setStatus('md-status', 'Opened ' + f.name, 'ok');
+  } catch (e) { setStatus('md-status', e.message, 'err'); }
+};
+$('md-copy-html').onclick = () => copyText(renderMarkdown($('md-input').value), 'md-status');
+$('md-save').onclick = async () => {
+  try {
+    if (await saveFile('document.md', textToB64($('md-input').value))) setStatus('md-status', 'Saved.', 'ok');
+  } catch (e) { setStatus('md-status', e.message, 'err'); }
+};
+/* ---------- 3. XML viewer ---------- */
+let xmlPretty = '';
+function xmlNodeTree(node) {
+  const wrap = document.createElement('div');
+  const attrs = Array.from(node.attributes || [])
+    .map((a) => ' <span class="attr">' + esc(a.name) + '</span>=<span class="str">"' + esc(a.value) + '"</span>').join('');
+  const kids = Array.from(node.childNodes).filter((n) =>
+    n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()) || n.nodeType === 8);
+  const line = document.createElement('div');
+  if (!kids.length) {
+    line.innerHTML = '&lt;<span class="key">' + esc(node.nodeName) + '</span>' + attrs + ' /&gt;';
+    wrap.appendChild(line); return wrap;
+  }
+  if (kids.length === 1 && kids[0].nodeType === 3) {
+    line.innerHTML = '&lt;<span class="key">' + esc(node.nodeName) + '</span>' + attrs + '&gt;' +
+      '<span class="txt">' + esc(kids[0].textContent.trim()) + '</span>&lt;/' + esc(node.nodeName) + '&gt;';
+    wrap.appendChild(line); return wrap;
+  }
+  const tog = document.createElement('button');
+  tog.className = 'tog'; tog.textContent = '▾'; tog.title = 'Collapse / expand';
+  const head = document.createElement('span');
+  head.innerHTML = '&lt;<span class="key">' + esc(node.nodeName) + '</span>' + attrs + '&gt; ' +
+    '<span class="cnt">' + kids.filter((k) => k.nodeType === 1).length + ' child elements</span>';
+  line.appendChild(tog); line.appendChild(head);
+  const kidsEl = document.createElement('div'); kidsEl.className = 'kids';
+  for (const k of kids) {
+    if (k.nodeType === 1) kidsEl.appendChild(xmlNodeTree(k));
+    else {
+      const d = document.createElement('div');
+      d.innerHTML = k.nodeType === 8
+        ? '<span class="cnt">&lt;!-- ' + esc(k.textContent.trim()) + ' --&gt;</span>'
+        : '<span class="txt">' + esc(k.textContent.trim()) + '</span>';
+      kidsEl.appendChild(d);
+    }
+  }
+  const tail = document.createElement('div');
+  tail.innerHTML = '&lt;/' + esc(node.nodeName) + '&gt;';
+  tog.onclick = () => {
+    const hidden = kidsEl.style.display === 'none';
+    kidsEl.style.display = hidden ? '' : 'none';
+    tog.textContent = hidden ? '▾' : '▸';
+  };
+  wrap.appendChild(line); wrap.appendChild(kidsEl); wrap.appendChild(tail);
+  return wrap;
+}
+function xmlPrettyPrint(node, depth) {
+  const pad = '  '.repeat(depth);
+  const attrs = Array.from(node.attributes || []).map((a) => ' ' + a.name + '="' +
+    a.value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;') + '"').join('');
+  const kids = Array.from(node.childNodes).filter((n) =>
+    n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()) || n.nodeType === 8);
+  if (!kids.length) return pad + '<' + node.nodeName + attrs + ' />';
+  if (kids.length === 1 && kids[0].nodeType === 3) {
+    return pad + '<' + node.nodeName + attrs + '>' +
+      kids[0].textContent.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</' + node.nodeName + '>';
+  }
+  const inner = kids.map((k) => k.nodeType === 1 ? xmlPrettyPrint(k, depth + 1)
+    : pad + '  ' + (k.nodeType === 8 ? '<!-- ' + k.textContent.trim() + ' -->'
+      : k.textContent.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;'))).join('\n');
+  return pad + '<' + node.nodeName + attrs + '>\n' + inner + '\n' + pad + '</' + node.nodeName + '>';
+}
+function formatXml() {
+  const text = $('xml-input').value;
+  showError('xml-error', '');
+  if (!text.trim()) { setStatus('xml-status', 'Paste or open some XML first.', 'err'); return false; }
+  const doc = new DOMParser().parseFromString(text, 'text/xml');
+  const err = doc.querySelector('parsererror');
+  if (err) {
+    xmlPretty = '';
+    showError('xml-error', '<b>Not well-formed XML.</b><pre>' + esc(err.textContent.trim()) + '</pre>');
+    setStatus('xml-status', 'Parse error — see details above.', 'err');
+    return false;
+  }
+  const decl = /^\s*<\?xml[^>]*\?>/.exec(text);
+  xmlPretty = (decl ? decl[0].trim() + '\n' : '') + xmlPrettyPrint(doc.documentElement, 0);
+  $('xml-pretty').textContent = xmlPretty;
+  const tree = $('xml-tree'); tree.innerHTML = '';
+  tree.appendChild(xmlNodeTree(doc.documentElement));
+  $('xml-stats').textContent = doc.getElementsByTagName('*').length + ' elements, root <' +
+    doc.documentElement.nodeName + '>';
+  setStatus('xml-status', 'Well-formed XML.', 'ok');
+  return true;
+}
+$('xml-format').onclick = formatXml;
+$('xml-copy').onclick = () => { if (xmlPretty || formatXml()) copyText(xmlPretty, 'xml-status'); };
+$('xml-expand').onclick = () => {
+  $('xml-tree').querySelectorAll('.kids').forEach((k) => { k.style.display = ''; });
+  $('xml-tree').querySelectorAll('.tog').forEach((t) => { t.textContent = '▾'; });
+};
+$('xml-collapse').onclick = () => {
+  $('xml-tree').querySelectorAll('.kids').forEach((k) => { k.style.display = 'none'; });
+  $('xml-tree').querySelectorAll('.tog').forEach((t) => { t.textContent = '▸'; });
+};
+$('xml-open').onclick = async () => {
+  try {
+    const f = await openFile([{ name: 'XML', extensions: ['xml', 'svg', 'rss', 'atom', 'opml', 'txt'] }]);
+    if (!f) return;
+    $('xml-input').value = b64ToText(f.base64);
+    if (formatXml()) setStatus('xml-status', 'Opened ' + f.name + ' — well-formed XML.', 'ok');
+  } catch (e) { setStatus('xml-status', e.message, 'err'); }
+};
+
+/* ---------- 4. Image tools ---------- */
+const IMG = { img: null, name: '', bytes: 0, type: '', rot: 0, flipH: false, flipV: false };
+function imgFilter() {
+  return 'grayscale(' + $('img-gray').value + '%) sepia(' + $('img-sepia').value +
+    '%) brightness(' + $('img-bright').value + '%) contrast(' + $('img-contrast').value + '%)';
+}
+function drawImageTool() {
+  const c = $('img-canvas'); if (!IMG.img) return;
+  const swap = IMG.rot % 180 !== 0;
+  c.width = swap ? IMG.img.naturalHeight : IMG.img.naturalWidth;
+  c.height = swap ? IMG.img.naturalWidth : IMG.img.naturalHeight;
+  const ctx = c.getContext('2d');
+  ctx.save();
+  ctx.filter = imgFilter();
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate(IMG.rot * Math.PI / 180);
+  ctx.scale(IMG.flipH ? -1 : 1, IMG.flipV ? -1 : 1);
+  ctx.drawImage(IMG.img, -IMG.img.naturalWidth / 2, -IMG.img.naturalHeight / 2);
+  ctx.restore();
+  const zoom = Number($('img-zoom').value) / 100;
+  c.style.width = Math.round(c.width * zoom) + 'px';
+  c.style.height = Math.round(c.height * zoom) + 'px';
+  $('img-info').innerHTML =
+    '<span>File <b>' + esc(IMG.name) + '</b></span>' +
+    '<span>Dimensions <b>' + IMG.img.naturalWidth + ' × ' + IMG.img.naturalHeight + ' px</b></span>' +
+    (swap ? '<span>After rotation <b>' + c.width + ' × ' + c.height + ' px</b></span>' : '') +
+    '<span>Size <b>' + fmtBytes(IMG.bytes) + '</b></span>' +
+    '<span>Type <b>' + esc(IMG.type) + '</b></span>';
+}
+async function setImageTool(name, base64, type) {
+  const mime = type || mimeForName(name);
+  IMG.img = await loadImage('data:' + mime + ';base64,' + base64);
+  IMG.name = name; IMG.type = mime;
+  IMG.bytes = Math.floor(base64.length * 3 / 4);
+  IMG.rot = 0; IMG.flipH = IMG.flipV = false;
+  $('img-empty').style.display = 'none';
+  $('img-download').disabled = false;
+  fitImageTool();
+  setStatus('img-status', 'Opened ' + name, 'ok');
+}
+function fitImageTool() {
+  if (!IMG.img) return;
+  const wrapW = Math.max(200, $('img-canvas').parentElement.clientWidth - 30);
+  const w = IMG.rot % 180 !== 0 ? IMG.img.naturalHeight : IMG.img.naturalWidth;
+  const pct = Math.max(10, Math.min(300, Math.round(wrapW / w * 100)));
+  $('img-zoom').value = Math.min(pct, 100);
+  $('img-zoom-out').textContent = $('img-zoom').value + '%';
+  drawImageTool();
+}
+$('img-open').onclick = async () => {
+  try {
+    const f = await openFile([{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'avif'] }]);
+    if (f) await setImageTool(f.name, f.base64);
+  } catch (e) { setStatus('img-status', e.message, 'err'); }
+};
+wireDrop('panel-image', async (f) => {
+  try { await setImageTool(f.name, await fileToB64(f), f.type); }
+  catch (e) { setStatus('img-status', e.message, 'err'); }
+});
+$('img-rotate').onclick = () => { IMG.rot = (IMG.rot + 90) % 360; drawImageTool(); };
+$('img-flip-h').onclick = () => { IMG.flipH = !IMG.flipH; drawImageTool(); };
+$('img-flip-v').onclick = () => { IMG.flipV = !IMG.flipV; drawImageTool(); };
+$('img-fit').onclick = fitImageTool;
+$('img-reset').onclick = () => {
+  IMG.rot = 0; IMG.flipH = IMG.flipV = false;
+  for (const [id, v] of [['img-gray', 0], ['img-sepia', 0], ['img-bright', 100], ['img-contrast', 100]]) {
+    $(id).value = v; $(id + '-out').textContent = v + '%';
+  }
+  drawImageTool();
+};
+for (const id of ['img-zoom', 'img-gray', 'img-sepia', 'img-bright', 'img-contrast']) {
+  $(id).addEventListener('input', () => { $(id + '-out').textContent = $(id).value + '%'; drawImageTool(); });
+}
+$('img-download').onclick = async () => {
+  if (!IMG.img) return;
+  try {
+    const base = IMG.name.replace(/\.[^.]+$/, '') || 'image';
+    if (await saveFile(base + '-edited.png', canvasToB64Png($('img-canvas')))) {
+      setStatus('img-status', 'Saved edited PNG.', 'ok');
+    }
+  } catch (e) { setStatus('img-status', e.message, 'err'); }
+};
+/* ---------- 5. ePub reader (minimal ZIP reader + OPF/spine) ---------- */
+function zipEntries(bytes) { // central directory -> Map name -> {method, compSize, localOff}
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  const start = Math.max(0, bytes.length - 65557);
+  for (let i = bytes.length - 22; i >= start; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Not a ZIP/ePub file (no end-of-central-directory record)');
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const entries = new Map();
+  const dec = new TextDecoder('utf-8');
+  for (let n = 0; n < count; n++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) throw new Error('Corrupt ZIP central directory');
+    const method = dv.getUint16(off + 10, true);
+    const compSize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const commentLen = dv.getUint16(off + 32, true);
+    const localOff = dv.getUint32(off + 42, true);
+    const name = dec.decode(bytes.subarray(off + 46, off + 46 + nameLen));
+    entries.set(name, { method, compSize, localOff });
+    off += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+async function zipExtract(bytes, entry) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const off = entry.localOff;
+  if (dv.getUint32(off, true) !== 0x04034b50) throw new Error('Corrupt ZIP local header');
+  const nameLen = dv.getUint16(off + 26, true);
+  const extraLen = dv.getUint16(off + 28, true);
+  const dataStart = off + 30 + nameLen + extraLen;
+  const comp = bytes.subarray(dataStart, dataStart + entry.compSize);
+  if (entry.method === 0) return comp.slice();
+  if (entry.method === 8) {
+    if (typeof DecompressionStream === 'undefined') {
+      throw new Error('This build lacks DecompressionStream, needed to unpack deflated ePub entries');
+    }
+    const stream = new Blob([comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  throw new Error('Unsupported ZIP compression method ' + entry.method + ' in this ePub');
+}
+function resolvePath(baseDir, href) {
+  href = decodeURIComponent((href || '').split('#')[0]);
+  if (!href) return '';
+  const parts = (href.startsWith('/') ? href.slice(1) : (baseDir ? baseDir + '/' + href : href)).split('/');
+  const out = [];
+  for (const p of parts) {
+    if (p === '..') out.pop();
+    else if (p && p !== '.') out.push(p);
+  }
+  return out.join('/');
+}
+const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
+const EPUB = { bytes: null, entries: null, cache: new Map(), spine: [], toc: [], idx: 0, font: 100, title: '' };
+async function epubText(path) {
+  if (EPUB.cache.has(path)) return EPUB.cache.get(path);
+  const entry = EPUB.entries.get(path);
+  if (!entry) throw new Error('Missing file inside ePub: ' + path);
+  const text = new TextDecoder('utf-8').decode(await zipExtract(EPUB.bytes, entry));
+  EPUB.cache.set(path, text);
+  return text;
+}
+async function epubDataUri(path) {
+  const entry = EPUB.entries.get(path);
+  if (!entry) return '';
+  const data = await zipExtract(EPUB.bytes, entry);
+  return 'data:' + mimeForName(path) + ';base64,' + bytesToB64(data);
+}
+async function openEpub(name, base64) {
+  EPUB.bytes = b64ToBytes(base64);
+  EPUB.entries = zipEntries(EPUB.bytes);
+  EPUB.cache = new Map(); EPUB.spine = []; EPUB.toc = []; EPUB.idx = 0;
+  const container = await epubText('META-INF/container.xml').catch(() => {
+    throw new Error('No META-INF/container.xml — this does not look like an ePub');
+  });
+  const cdoc = new DOMParser().parseFromString(container, 'text/xml');
+  const rootfile = cdoc.getElementsByTagName('rootfile')[0];
+  if (!rootfile) throw new Error('container.xml names no package document');
+  const opfPath = rootfile.getAttribute('full-path');
+  const opfDir = dirOf(opfPath);
+  const opf = new DOMParser().parseFromString(await epubText(opfPath), 'text/xml');
+  if (opf.querySelector('parsererror')) throw new Error('The package document (OPF) is not valid XML');
+  const meta = (tag) => {
+    const el = opf.getElementsByTagName('dc:' + tag)[0] || opf.getElementsByTagName(tag)[0];
+    return el ? el.textContent.trim() : '';
+  };
+  EPUB.title = meta('title') || name;
+  const author = meta('creator');
+  const manifest = new Map();
+  for (const item of opf.getElementsByTagName('item')) {
+    manifest.set(item.getAttribute('id'), {
+      path: resolvePath(opfDir, item.getAttribute('href') || ''),
+      type: item.getAttribute('media-type') || '',
+      props: item.getAttribute('properties') || '',
+    });
+  }
+  for (const ref of opf.getElementsByTagName('itemref')) {
+    const item = manifest.get(ref.getAttribute('idref'));
+    if (item) EPUB.spine.push(item.path);
+  }
+  if (!EPUB.spine.length) throw new Error('The ePub spine is empty — nothing to read');
+  // TOC: EPUB3 nav document first, EPUB2 NCX as fallback.
+  const nav = Array.from(manifest.values()).find((m) => /(^|\s)nav(\s|$)/.test(m.props));
+  const ncxRef = opf.getElementsByTagName('spine')[0];
+  const ncx = ncxRef && manifest.get(ncxRef.getAttribute('toc'));
+  try {
+    if (nav) {
+      const doc = new DOMParser().parseFromString(await epubText(nav.path), 'text/html');
+      const navEl = doc.querySelector('nav[epub\\:type="toc"], nav') || doc.body;
+      for (const a of navEl.querySelectorAll('a[href]')) {
+        EPUB.toc.push({ label: a.textContent.trim() || a.getAttribute('href'),
+          path: resolvePath(dirOf(nav.path), a.getAttribute('href')) });
+      }
+    } else if (ncx) {
+      const doc = new DOMParser().parseFromString(await epubText(ncx.path), 'text/xml');
+      for (const np of doc.getElementsByTagName('navPoint')) {
+        const label = np.getElementsByTagName('text')[0];
+        const content = np.getElementsByTagName('content')[0];
+        if (label && content) EPUB.toc.push({ label: label.textContent.trim(),
+          path: resolvePath(dirOf(ncx.path), content.getAttribute('src') || '') });
+      }
+    }
+  } catch (e) { EPUB.toc = []; }
+  $('epub-title').textContent = EPUB.title;
+  $('epub-author').textContent = author ? 'by ' + author : '';
+  renderEpubToc();
+  await showEpubChapter(0);
+  setStatus('epub-status', 'Opened ' + name + ' (' + EPUB.spine.length + ' chapters).', 'ok');
+}
+function renderEpubToc() {
+  const el = $('epub-toc'); el.innerHTML = '';
+  const items = EPUB.toc.length ? EPUB.toc
+    : EPUB.spine.map((p, i) => ({ label: 'Chapter ' + (i + 1), path: p }));
+  const head = document.createElement('h2'); head.textContent = 'Contents'; el.appendChild(head);
+  for (const item of items) {
+    const idx = EPUB.spine.indexOf(item.path);
+    const row = document.createElement('div');
+    row.className = 'row' + (idx === EPUB.idx ? ' current' : '');
+    row.innerHTML = '<div class="grow"><div class="t" style="white-space:normal">' + esc(item.label) + '</div></div>';
+    if (idx >= 0) row.onclick = () => showEpubChapter(idx).catch((e) => epubFail(e));
+    else row.style.opacity = '.55';
+    el.appendChild(row);
+  }
+}
+async function showEpubChapter(idx) {
+  EPUB.idx = Math.max(0, Math.min(idx, EPUB.spine.length - 1));
+  const path = EPUB.spine[EPUB.idx];
+  let html = await epubText(path);
+  const base = dirOf(path);
+  // Inline images and stylesheets as data URIs / <style> so the sandboxed
+  // srcdoc frame needs no access to the archive. Scripts are stripped.
+  html = html.replace(/<script[\s\S]*?<\/script\s*>/gi, '').replace(/<script[^>]*>/gi, '');
+  const imgRefs = [];
+  html.replace(/<(?:img|image)[^>]+(?:src|xlink:href|href)="([^"]+)"/gi, (m, src) => { imgRefs.push(src); return m; });
+  for (const src of [...new Set(imgRefs)]) {
+    if (/^(data:|https?:)/i.test(src)) continue;
+    const uri = await epubDataUri(resolvePath(base, src)).catch(() => '');
+    if (uri) html = html.split('"' + src + '"').join('"' + uri + '"');
+  }
+  const cssRefs = [];
+  html.replace(/<link[^>]+href="([^"]+\.css)"/gi, (m, href) => { cssRefs.push(href); return m; });
+  let css = '';
+  for (const href of [...new Set(cssRefs)]) {
+    css += await epubText(resolvePath(base, href)).catch(() => '') + '\n';
+  }
+  const style = '<style>html{font-size:' + EPUB.font + '%}body{font-family:Georgia,serif;' +
+    'line-height:1.7;padding:24px 32px;max-width:720px;margin:0 auto;color:#202124;background:#fff}' +
+    'img{max-width:100%}a{color:#1a56db}</style>' + (css ? '<style>' + css.replace(/<\/style/gi, '<\\/style') + '</style>' : '');
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + style)
+    : '<!DOCTYPE html><html><head><meta charset="utf-8">' + style + '</head><body>' + html + '</body></html>';
+  $('epub-frame').srcdoc = html;
+  $('epub-pos').textContent = 'Chapter ' + (EPUB.idx + 1) + ' of ' + EPUB.spine.length;
+  $('epub-prev').disabled = EPUB.idx <= 0;
+  $('epub-next').disabled = EPUB.idx >= EPUB.spine.length - 1;
+  renderEpubToc();
+}
+function epubFail(e) {
+  showError('epub-error', '<b>Could not read that ePub.</b> ' + esc(e.message));
+  setStatus('epub-status', 'Failed to open book.', 'err');
+}
+$('epub-open').onclick = async () => {
+  showError('epub-error', '');
+  try {
+    const f = await openFile([{ name: 'ePub books', extensions: ['epub'] }]);
+    if (!f) return;
+    setStatus('epub-status', 'Opening ' + f.name + '...');
+    await openEpub(f.name, f.base64);
+  } catch (e) { epubFail(e); }
+};
+$('epub-prev').onclick = () => showEpubChapter(EPUB.idx - 1).catch(epubFail);
+$('epub-next').onclick = () => showEpubChapter(EPUB.idx + 1).catch(epubFail);
+function setEpubFont(pct) {
+  EPUB.font = Math.max(60, Math.min(220, pct));
+  $('epub-font-out').textContent = EPUB.font + '%';
+  if (EPUB.spine.length) showEpubChapter(EPUB.idx).catch(epubFail);
+}
+$('epub-font-minus').onclick = () => setEpubFont(EPUB.font - 10);
+$('epub-font-plus').onclick = () => setEpubFont(EPUB.font + 10);
+/* ---------- 6. Screenshot editor ---------- */
+const SHOT = { tool: 'pen', drawing: false, start: null, snapshot: null, undo: [], redo: [], has: false };
+const shotCanvas = () => $('shot-canvas');
+function shotPushUndo() {
+  SHOT.undo.push(shotCanvas().toDataURL('image/png'));
+  if (SHOT.undo.length > 30) SHOT.undo.shift();
+  SHOT.redo = [];
+  shotSyncButtons();
+}
+function shotSyncButtons() {
+  $('shot-undo').disabled = !SHOT.undo.length;
+  $('shot-redo').disabled = !SHOT.redo.length;
+  $('shot-save').disabled = !SHOT.has;
+  $('shot-copy').disabled = !SHOT.has;
+}
+async function shotRestore(dataUrl) {
+  const img = await loadImage(dataUrl);
+  const c = shotCanvas();
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext('2d').drawImage(img, 0, 0);
+}
+async function setShotImage(name, base64, type) {
+  const img = await loadImage('data:' + (type || mimeForName(name)) + ';base64,' + base64);
+  const c = shotCanvas();
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext('2d').drawImage(img, 0, 0);
+  SHOT.has = true; SHOT.undo = []; SHOT.redo = [];
+  $('shot-empty').style.display = 'none';
+  shotSyncButtons();
+  setStatus('shot-status', name + ' — ' + c.width + ' × ' + c.height + ' px. Pick a tool and draw.', 'ok');
+}
+function shotPos(e) {
+  const c = shotCanvas(); const r = c.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height };
+}
+function shotStyle(ctx) {
+  ctx.strokeStyle = $('shot-color').value;
+  ctx.fillStyle = $('shot-color').value;
+  ctx.lineWidth = Number($('shot-width').value);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+}
+function shotPixelate(ctx, x, y) {
+  const c = shotCanvas();
+  const size = Math.max(24, Number($('shot-width').value) * 8);
+  const block = 10;
+  const sx = Math.max(0, Math.round(x - size / 2)), sy = Math.max(0, Math.round(y - size / 2));
+  const w = Math.min(size, c.width - sx), h = Math.min(size, c.height - sy);
+  if (w <= 0 || h <= 0) return;
+  const tmp = document.createElement('canvas');
+  tmp.width = Math.max(1, Math.round(w / block)); tmp.height = Math.max(1, Math.round(h / block));
+  tmp.getContext('2d').drawImage(c, sx, sy, w, h, 0, 0, tmp.width, tmp.height);
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tmp, 0, 0, tmp.width, tmp.height, sx, sy, w, h);
+  ctx.restore();
+}
+function shotDrawShape(ctx, from, to) {
+  shotStyle(ctx);
+  if (SHOT.tool === 'rect') {
+    ctx.strokeRect(from.x, from.y, to.x - from.x, to.y - from.y);
+  } else if (SHOT.tool === 'arrow') {
+    const ang = Math.atan2(to.y - from.y, to.x - from.x);
+    const head = Math.max(14, Number($('shot-width').value) * 4);
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(to.x, to.y);
+    ctx.lineTo(to.x - head * Math.cos(ang - Math.PI / 6), to.y - head * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(to.x - head * Math.cos(ang + Math.PI / 6), to.y - head * Math.sin(ang + Math.PI / 6));
+    ctx.closePath(); ctx.fill();
+  }
+}
+(function wireShot() {
+  const c = shotCanvas();
+  document.querySelectorAll('#shot-tools .btn').forEach((b) => {
+    b.onclick = () => {
+      SHOT.tool = b.dataset.tool;
+      document.querySelectorAll('#shot-tools .btn').forEach((x) => x.classList.toggle('active', x === b));
+      if (SHOT.tool === 'text') $('shot-text').focus();
+    };
+  });
+  $('shot-width').addEventListener('input', () => { $('shot-width-out').textContent = $('shot-width').value; });
+  c.addEventListener('pointerdown', async (e) => {
+    if (!SHOT.has) return;
+    const p = shotPos(e); const ctx = c.getContext('2d');
+    if (SHOT.tool === 'text') {
+      const text = $('shot-text').value.trim();
+      if (!text) { setStatus('shot-status', 'Type the text first, then click where it goes.', 'err'); $('shot-text').focus(); return; }
+      shotPushUndo(); shotStyle(ctx);
+      ctx.font = '600 ' + Math.max(16, Number($('shot-width').value) * 6) + 'px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(text, p.x, p.y);
+      setStatus('shot-status', 'Text placed.', 'ok');
+      return;
+    }
+    shotPushUndo();
+    SHOT.drawing = true; SHOT.start = p;
+    SHOT.snapshot = c.toDataURL('image/png');
+    c.setPointerCapture(e.pointerId);
+    if (SHOT.tool === 'pen') { shotStyle(ctx); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 0.1, p.y + 0.1); ctx.stroke(); }
+    if (SHOT.tool === 'pixelate') shotPixelate(ctx, p.x, p.y);
+  });
+  c.addEventListener('pointermove', async (e) => {
+    if (!SHOT.drawing || !SHOT.has) return;
+    const p = shotPos(e); const ctx = c.getContext('2d');
+    if (SHOT.tool === 'pen') { shotStyle(ctx); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+    else if (SHOT.tool === 'pixelate') shotPixelate(ctx, p.x, p.y);
+    else if (SHOT.tool === 'rect' || SHOT.tool === 'arrow') {
+      const img = await loadImage(SHOT.snapshot);
+      ctx.drawImage(img, 0, 0);
+      shotDrawShape(ctx, SHOT.start, p);
+    }
+  });
+  const end = () => { SHOT.drawing = false; SHOT.snapshot = null; };
+  c.addEventListener('pointerup', end);
+  c.addEventListener('pointercancel', end);
+})();
+$('shot-open').onclick = async () => {
+  try {
+    const f = await openFile([{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'] }]);
+    if (f) await setShotImage(f.name, f.base64);
+  } catch (e) { setStatus('shot-status', e.message, 'err'); }
+};
+async function shotPaste() {
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const type = item.types.find((t) => t.startsWith('image/'));
+      if (type) {
+        const blob = await item.getType(type);
+        await setShotImage('Pasted image', bytesToB64(new Uint8Array(await blob.arrayBuffer())), type);
+        return;
+      }
+    }
+    setStatus('shot-status', 'No image on the clipboard.', 'err');
+  } catch (e) { setStatus('shot-status', 'Clipboard read failed: ' + e.message + ' (try Ctrl+V)', 'err'); }
+}
+$('shot-paste').onclick = shotPaste;
+document.addEventListener('paste', async (e) => {
+  if (activeTab !== 'shot') return;
+  const item = Array.from(e.clipboardData.items || []).find((i) => i.type.startsWith('image/'));
+  if (!item) return;
+  e.preventDefault();
+  const blob = item.getAsFile();
+  try { await setShotImage('Pasted image', bytesToB64(new Uint8Array(await blob.arrayBuffer())), blob.type); }
+  catch (err) { setStatus('shot-status', err.message, 'err'); }
+});
+wireDrop('panel-shot', async (f) => {
+  try { await setShotImage(f.name, await fileToB64(f), f.type); }
+  catch (e) { setStatus('shot-status', e.message, 'err'); }
+});
+$('shot-undo').onclick = async () => {
+  if (!SHOT.undo.length) return;
+  SHOT.redo.push(shotCanvas().toDataURL('image/png'));
+  await shotRestore(SHOT.undo.pop()); shotSyncButtons();
+};
+$('shot-redo').onclick = async () => {
+  if (!SHOT.redo.length) return;
+  SHOT.undo.push(shotCanvas().toDataURL('image/png'));
+  await shotRestore(SHOT.redo.pop()); shotSyncButtons();
+};
+$('shot-save').onclick = async () => {
+  try {
+    if (await saveFile('screenshot.png', canvasToB64Png(shotCanvas()))) setStatus('shot-status', 'Saved screenshot.png.', 'ok');
+  } catch (e) { setStatus('shot-status', e.message, 'err'); }
+};
+$('shot-copy').onclick = async () => {
+  try {
+    const blob = await new Promise((r) => shotCanvas().toBlob(r, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    setStatus('shot-status', 'Copied PNG to clipboard.', 'ok');
+  } catch (e) { setStatus('shot-status', 'Copy failed: ' + e.message, 'err'); }
+};
+
+/* ---------- 7. Screen recorder ---------- */
+const REC = { stream: null, recorder: null, chunks: [], blob: null, timer: null, started: 0 };
+function recUi(recording) {
+  $('rec-start').disabled = recording;
+  $('rec-stop').disabled = !recording;
+  $('rec-dot').className = 'rec-dot' + (recording ? ' on' : '');
+  if (!recording) { clearInterval(REC.timer); $('rec-timer').textContent = ''; }
+}
+$('rec-start').onclick = async () => {
+  showError('rec-error', '');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    showError('rec-error', '<b>Screen recording is unavailable here.</b> This session does not expose ' +
+      'getDisplayMedia (common in headless or restricted environments), so there is nothing to record.');
+    return;
+  }
+  if (typeof MediaRecorder === 'undefined') {
+    showError('rec-error', '<b>MediaRecorder is unavailable</b> in this build, so recording cannot start.');
+    return;
+  }
+  try {
+    setStatus('rec-status', 'Waiting for you to pick a screen, window or tab in the OS picker...');
+    try { REC.stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); }
+    catch (e) {
+      if (e.name === 'NotAllowedError') throw e;
+      REC.stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    }
+  } catch (e) {
+    setStatus('rec-status', '');
+    showError('rec-error', '<b>Recording did not start.</b> ' + esc(
+      e.name === 'NotAllowedError' ? 'The picker was cancelled or permission was denied.'
+      : e.name === 'NotFoundError' ? 'No screen or window source was available to record.'
+      : (e.message || String(e))));
+    return;
+  }
+  const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    .find((m) => MediaRecorder.isTypeSupported(m)) || '';
+  REC.chunks = []; REC.blob = null;
+  $('rec-preview').style.display = 'none';
+  $('rec-save').disabled = true; $('rec-discard').disabled = true;
+  REC.recorder = new MediaRecorder(REC.stream, mime ? { mimeType: mime } : undefined);
+  REC.recorder.ondataavailable = (e) => { if (e.data.size) REC.chunks.push(e.data); };
+  REC.recorder.onstop = () => {
+    REC.blob = new Blob(REC.chunks, { type: 'video/webm' });
+    const v = $('rec-preview');
+    v.src = URL.createObjectURL(REC.blob);
+    v.style.display = 'block';
+    $('rec-save').disabled = false; $('rec-discard').disabled = false;
+    setStatus('rec-status', 'Recording ready: ' + fmtBytes(REC.blob.size) + ' WebM. Preview it, then Save.', 'ok');
+    recUi(false);
+  };
+  REC.stream.getVideoTracks()[0].addEventListener('ended', () => {
+    if (REC.recorder && REC.recorder.state !== 'inactive') REC.recorder.stop();
+  });
+  REC.recorder.start(1000);
+  REC.started = Date.now();
+  recUi(true);
+  setStatus('rec-status', 'Recording. Press Stop here, or use the OS "stop sharing" control.');
+  REC.timer = setInterval(() => {
+    const s = Math.floor((Date.now() - REC.started) / 1000);
+    $('rec-timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }, 500);
+};
+$('rec-stop').onclick = () => {
+  if (REC.recorder && REC.recorder.state !== 'inactive') REC.recorder.stop();
+  if (REC.stream) REC.stream.getTracks().forEach((t) => t.stop());
+};
+$('rec-save').onclick = async () => {
+  if (!REC.blob) return;
+  try {
+    const b64 = bytesToB64(new Uint8Array(await REC.blob.arrayBuffer()));
+    if (await saveFile('screen-recording.webm', b64)) setStatus('rec-status', 'Saved screen-recording.webm.', 'ok');
+  } catch (e) { setStatus('rec-status', e.message, 'err'); }
+};
+$('rec-discard').onclick = () => {
+  REC.blob = null; REC.chunks = [];
+  const v = $('rec-preview'); v.removeAttribute('src'); v.style.display = 'none';
+  $('rec-save').disabled = true; $('rec-discard').disabled = true;
+  setStatus('rec-status', 'Recording discarded.');
+};
+/* ---------- 8. Archive tools ---------- */
+function archiveUrl() {
+  let u = $('arc-url').value.trim();
+  if (!u) { setStatus('arc-status', 'Enter a page address first.', 'err'); $('arc-url').focus(); return null; }
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { new URL(u); } catch (e) { setStatus('arc-status', 'That does not look like a valid address.', 'err'); return null; }
+  setStatus('arc-status', '');
+  return u;
+}
+$('arc-save').onclick = () => { const u = archiveUrl(); if (u) nav('https://web.archive.org/save/' + u, true); };
+$('arc-latest').onclick = () => { const u = archiveUrl(); if (u) nav('https://web.archive.org/web/' + u, true); };
+$('arc-today').onclick = () => { const u = archiveUrl(); if (u) nav('https://archive.today/newest/' + u, true); };
+$('arc-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('arc-latest').click(); });
+
+/* ---------- 9. AI chat ---------- */
+const AI = { configured: false, messages: [], busy: false };
+function aiSyncUi() {
+  $('ai-send').disabled = !AI.configured || AI.busy;
+  $('ai-input').disabled = !AI.configured || AI.busy;
+  $('ai-input').placeholder = AI.configured
+    ? 'Ask something... (Enter to send, Shift+Enter for a new line)'
+    : 'Save a connection above to enable chat.';
+  if (!AI.configured) setStatus('ai-chat-status', 'Chat is disabled until an endpoint, model and API key are saved.');
+}
+function aiBubble(role, text) {
+  const d = document.createElement('div');
+  d.className = 'bubble ' + role;
+  d.innerHTML = '<div class="who">' + (role === 'user' ? 'You' : 'Assistant') + '</div>' + esc(text);
+  $('ai-log').appendChild(d);
+  $('ai-log').scrollTop = $('ai-log').scrollHeight;
+  return d;
+}
+$('ai-save').onclick = async () => {
+  const endpoint = $('ai-endpoint').value.trim().replace(/\/+$/, '');
+  const model = $('ai-model').value.trim();
+  const key = $('ai-key').value.trim();
+  if (!endpoint || !model) { setStatus('ai-status', 'Endpoint and model are both required.', 'err'); return; }
+  try { new URL(endpoint); } catch (e) { setStatus('ai-status', 'Endpoint is not a valid URL.', 'err'); return; }
+  if (!key && !AI.configured) { setStatus('ai-status', 'Paste an API key to finish setup.', 'err'); return; }
+  try {
+    setStatus('ai-status', 'Saving...');
+    const res = await act('v3:ai-set', { endpoint, model, key });
+    if (res && res.ok === false) throw new Error(res.error || 'Save failed');
+    $('ai-key').value = ''; // key now lives only in the browser process
+    AI.configured = true;
+    $('ai-key-hint').textContent = 'A key is saved (encrypted). Leave blank to keep it, or paste a new one to replace it.';
+    setStatus('ai-status', 'Saved. Chat is enabled; the key was handed to the browser and cleared from this page.', 'ok');
+    aiSyncUi(); setStatus('ai-chat-status', '');
+  } catch (e) { setStatus('ai-status', e.message, 'err'); }
+};
+async function aiSend() {
+  const text = $('ai-input').value.trim();
+  if (!text || AI.busy || !AI.configured) return;
+  $('ai-input').value = '';
+  AI.messages.push({ role: 'user', content: text });
+  aiBubble('user', text);
+  AI.busy = true; aiSyncUi();
+  setStatus('ai-chat-status', 'Waiting for the model...');
+  try {
+    const res = await act('v3:ai-chat', { messages: AI.messages });
+    if (!res || !res.ok) throw new Error((res && res.error) || 'The request failed');
+    AI.messages.push({ role: 'assistant', content: res.text || '' });
+    aiBubble('assistant', res.text || '(empty reply)');
+    setStatus('ai-chat-status', '');
+  } catch (e) {
+    AI.messages.pop(); // let the user retry the same prompt
+    $('ai-input').value = text;
+    setStatus('ai-chat-status', 'Error: ' + e.message, 'err');
+  } finally { AI.busy = false; aiSyncUi(); }
+}
+$('ai-send').onclick = aiSend;
+$('ai-summarise').onclick = async () => {
+  setStatus('ai-chat-status', 'Summarising current page...');
+  const res = await act('v3:ai-summarise', {});
+  if (res && res.ok) { $('ai-log').innerHTML += '<div class="msg ai">' + esc(res.text) + '</div>'; setStatus('ai-chat-status', 'Done.', 'ok'); }
+  else setStatus('ai-chat-status', (res && res.error) || 'Summarise failed. Configure AI first.', 'err');
+};
+$('ai-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSend(); }
+});
+$('ai-clear').onclick = () => {
+  AI.messages = []; $('ai-log').innerHTML = '';
+  setStatus('ai-chat-status', AI.configured ? 'Chat cleared.' : '');
+};
+
+/* ---------- 10. Mail ---------- */
+let mailCurrent = null;
+$('mail-save').onclick = async () => {
+  const cfg = {
+    imapHost: $('mail-imap-host').value.trim(),
+    imapPort: Number($('mail-imap-port').value) || 993,
+    user: $('mail-user').value.trim(),
+    password: $('mail-pass').value,
+    smtpHost: $('mail-smtp-host').value.trim(),
+    smtpPort: Number($('mail-smtp-port').value) || 587,
+  };
+  if (!cfg.imapHost || !cfg.user || !cfg.smtpHost) {
+    setStatus('mail-status', 'IMAP host, email address and SMTP host are required.', 'err'); return;
+  }
+  try {
+    setStatus('mail-status', 'Saving...');
+    const res = await act('v3:mail-set', cfg);
+    if (res && res.ok === false) throw new Error(res.error || 'Save failed');
+    $('mail-pass').value = '';
+    setStatus('mail-status', 'Account saved. The app password is stored encrypted and cleared from this page.', 'ok');
+  } catch (e) { setStatus('mail-status', e.message, 'err'); }
+};
+$('mail-load').onclick = async () => {
+  setStatus('mail-status', 'Connecting to IMAP and loading the inbox...');
+  $('mail-load').disabled = true;
+  try {
+    const res = await act('v3:mail-list', {});
+    if (!res || !res.ok) throw new Error((res && res.error) || 'Could not load the inbox');
+    const list = $('mail-list'); list.innerHTML = '';
+    if (!res.messages || !res.messages.length) {
+      list.innerHTML = '<p class="muted">Inbox is empty.</p>';
+    }
+    for (const m of res.messages || []) {
+      const row = document.createElement('div');
+      row.className = 'row mail-row' + (m.seen ? '' : ' unseen');
+      row.innerHTML = '<span class="dot"></span><div class="grow">' +
+        '<div class="t">' + esc(m.subject || '(no subject)') + '</div>' +
+        '<div class="u">' + esc(m.from || '') + '</div></div>' +
+        '<span class="when">' + esc(m.date ? fmtTime(m.date) : '') + '</span>';
+      row.onclick = () => mailRead(m.uid);
+      list.appendChild(row);
+    }
+    setStatus('mail-status', (res.messages || []).length + ' messages loaded.', 'ok');
+  } catch (e) { setStatus('mail-status', 'Error: ' + e.message, 'err'); }
+  finally { $('mail-load').disabled = false; }
+};
+async function mailRead(uid) {
+  $('mail-view').innerHTML = '<p class="muted">Loading message...</p>';
+  try {
+    const res = await act('v3:mail-read', { uid });
+    if (!res || !res.ok) throw new Error((res && res.error) || 'Could not read that message');
+    mailCurrent = res;
+    $('mail-view').innerHTML =
+      '<h2 style="white-space:normal">' + esc(res.subject || '(no subject)') + '</h2>' +
+      '<p class="muted">From ' + esc(res.from || '') +
+      (res.date ? ' · ' + esc(fmtTime(res.date)) : '') + '</p>' +
+      '<div style="white-space:pre-wrap;line-height:1.65;font-size:14.5px;word-wrap:break-word">' +
+      esc(res.text || '(no plain-text body)') + '</div>';
+    $('mail-reply').disabled = false;
+  } catch (e) {
+    $('mail-view').innerHTML = '<p class="muted">Error: ' + esc(e.message) + '</p>';
+  }
+}
+$('mail-reply').onclick = () => {
+  if (!mailCurrent) return;
+  const m = /<([^>]+)>/.exec(mailCurrent.from || '');
+  $('mail-to').value = m ? m[1] : (mailCurrent.from || '');
+  const subj = mailCurrent.subject || '';
+  $('mail-subject').value = /^re:/i.test(subj) ? subj : 'Re: ' + subj;
+  $('mail-body').value = '\n\n--- Original message ---\n' + (mailCurrent.text || '');
+  $('mail-body').focus();
+  $('mail-body').setSelectionRange(0, 0);
+};
+$('mail-send').onclick = async () => {
+  const to = $('mail-to').value.trim();
+  const subject = $('mail-subject').value.trim();
+  const text = $('mail-body').value;
+  if (!to || !subject) { setStatus('mail-send-status', 'Recipient and subject are required.', 'err'); return; }
+  $('mail-send').disabled = true;
+  setStatus('mail-send-status', 'Sending via SMTP...');
+  try {
+    const res = await act('v3:mail-send', { to, subject, text });
+    if (!res || !res.ok) throw new Error((res && res.error) || 'Send failed');
+    $('mail-body').value = ''; $('mail-subject').value = '';
+    setStatus('mail-send-status', 'Sent to ' + to + '.', 'ok');
+  } catch (e) { setStatus('mail-send-status', 'Error: ' + e.message, 'err'); }
+  finally { $('mail-send').disabled = false; }
+};
+
+/* ---------- init ---------- */
+function prefillFromV3(v3) {
+  if (!v3) return;
+  const ai = v3.ai || {};
+  if (v3.aiEndpoint || ai.endpoint) $('ai-endpoint').value = v3.aiEndpoint || ai.endpoint;
+  if (v3.aiModel || ai.model) $('ai-model').value = v3.aiModel || ai.model;
+  AI.configured = !!v3.aiConfigured;
+  if (AI.configured) {
+    $('ai-key-hint').textContent = 'A key is saved (encrypted). Leave blank to keep it, or paste a new one to replace it.';
+    setStatus('ai-status', 'A saved connection is ready.');
+  }
+  aiSyncUi();
+  const mail = v3.mailSettings || v3.mail || {};
+  const set = (id, v) => { if (v != null && v !== '') $(id).value = v; };
+  set('mail-imap-host', v3.mailImapHost || mail.imapHost || mail.host);
+  set('mail-imap-port', v3.mailImapPort || mail.imapPort || mail.port);
+  set('mail-user', v3.mailUser || mail.user);
+  set('mail-smtp-host', v3.mailSmtpHost || mail.smtpHost);
+  set('mail-smtp-port', v3.mailSmtpPort || mail.smtpPort);
+  if (v3.mailConfigured || mail.configured) {
+    setStatus('mail-status', 'A saved account is ready — Load inbox when you are.');
+  }
+}
+(async function init() {
+  paintIcons();
+  let initial = (location.hash || '').replace('#', '');
+  try {
+    DATA = await gooseInternal.data();
+    applyTheme(DATA.settings);
+    if (!initial && DATA.v3 && DATA.v3.toolsTab) initial = DATA.v3.toolsTab;
+    prefillFromV3(DATA.v3 || {});
+  } catch (e) {
+    aiSyncUi();
+  }
+  showTab(initial || 'json', false);
+  updateMd();
+})();
+</script>
+</body></html>

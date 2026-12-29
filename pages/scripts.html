@@ -1,0 +1,127 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Scripts and Styles</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="code" data-size="26"></span> Userscripts, Userstyles and Zapper</h1>
+<p class="muted">Greasemonkey-style scripts and Stylus-style CSS, matched by URL pattern
+(use * as wildcard, e.g. <code>*://*.youtube.com/*</code> or just <code>*example*</code>).
+Scripts run in the page on load. Only install scripts you trust.</p>
+
+<section class="card"><h2>Userscripts</h2>
+<div id="script-list"></div>
+<h3>Add / edit script</h3>
+<input id="s-name" placeholder="Name" style="width:48%">
+<input id="s-match" placeholder="Match pattern, e.g. *example.com*" style="width:48%">
+<textarea id="s-code" rows="7" placeholder="// ==UserScript==&#10;// @name My script&#10;// @match *example.com*&#10;// ==/UserScript==&#10;document.title += ' [scripted]';" style="width:100%;font-family:monospace"></textarea>
+<div class="row-btns">
+<button id="s-save" class="primary">Save script</button>
+<button id="s-import">Import .user.js file</button>
+</div></section>
+
+<section class="card"><h2>Userstyles</h2>
+<div id="style-list"></div>
+<h3>Add / edit style</h3>
+<input id="c-name" placeholder="Name" style="width:48%">
+<input id="c-match" placeholder="Match pattern" style="width:48%">
+<textarea id="c-css" rows="5" placeholder="body { background: #111 !important; }" style="width:100%;font-family:monospace"></textarea>
+<button id="c-save" class="primary">Save style</button></section>
+
+<section class="card"><h2>Element zapper rules</h2>
+<p class="muted">Right-click a page and choose "Zap Element", then click the element to hide it
+on that site forever. Rules:</p>
+<div id="zap-list"></div></section>
+
+<section class="card"><h2>Cookie consent auto-reject</h2>
+<label class="switch-row"><span>Automatically click Reject / Necessary-only on cookie banners</span>
+<input type="checkbox" id="consent-toggle"></label>
+<p class="muted" id="consent-count"></p></section>
+</main>
+<script src="../icons.js"></script><script src="internal.js"></script>
+<script>
+let V3 = {};
+const $ = id => document.getElementById(id);
+async function save(key, value) {
+  V3[key] = value;
+  await gooseInternal.action('v3:set', { key, value });
+  render();
+}
+function itemRow(item, kind) {
+  const d = document.createElement('div'); d.className = 'row';
+  d.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+  d.querySelector('.t').textContent = item.name || '(unnamed)';
+  d.querySelector('.u').textContent = item.match || '*';
+  const tog = document.createElement('input'); tog.type = 'checkbox';
+  tog.checked = item.enabled !== false;
+  tog.onchange = () => { item.enabled = tog.checked; save(kind, V3[kind]); };
+  const edit = document.createElement('button'); edit.textContent = 'Edit';
+  edit.onclick = () => {
+    if (kind === 'userscripts') { $('s-name').value = item.name; $('s-match').value = item.match; $('s-code').value = item.code; }
+    else { $('c-name').value = item.name; $('c-match').value = item.match; $('c-css').value = item.css; }
+    window.scrollTo(0, document.body.scrollHeight);
+  };
+  const del = document.createElement('button'); del.textContent = 'Delete';
+  del.onclick = () => save(kind, V3[kind].filter(x => x !== item));
+  d.append(tog, edit, del);
+  return d;
+}
+function render() {
+  const sl = $('script-list'); sl.innerHTML = '';
+  (V3.userscripts || []).forEach(s => sl.appendChild(itemRow(s, 'userscripts')));
+  if (!(V3.userscripts || []).length) sl.innerHTML = '<p class="muted">No userscripts yet.</p>';
+  const cl = $('style-list'); cl.innerHTML = '';
+  (V3.userstyles || []).forEach(s => cl.appendChild(itemRow(s, 'userstyles')));
+  if (!(V3.userstyles || []).length) cl.innerHTML = '<p class="muted">No userstyles yet.</p>';
+  const zl = $('zap-list'); zl.innerHTML = '';
+  const rules = V3.zapRules || {};
+  if (!Object.keys(rules).length) zl.innerHTML = '<p class="muted">No zap rules yet.</p>';
+  for (const [host, sels] of Object.entries(rules)) {
+    for (const sel of sels) {
+      const d = document.createElement('div'); d.className = 'row';
+      d.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+      d.querySelector('.t').textContent = host;
+      d.querySelector('.u').textContent = sel;
+      const del = document.createElement('button'); del.textContent = 'Remove (undo)';
+      del.onclick = () => {
+        rules[host] = rules[host].filter(x => x !== sel);
+        if (!rules[host].length) delete rules[host];
+        save('zapRules', rules);
+      };
+      d.appendChild(del); zl.appendChild(d);
+    }
+  }
+  $('consent-toggle').checked = V3.consentAuto !== false;
+  $('consent-count').textContent = 'Banners auto-rejected so far: ' + (V3.consentCount || 0);
+}
+function parseUserScript(code) {
+  const name = (code.match(/@name\s+(.+)/) || [])[1];
+  const match = (code.match(/@match\s+(\S+)/) || code.match(/@include\s+(\S+)/) || [])[1];
+  return { name: name ? name.trim() : 'Imported script', match: match || '*', code, enabled: true };
+}
+$('s-save').onclick = () => {
+  const code = $('s-code').value;
+  const parsed = parseUserScript(code);
+  const item = { name: $('s-name').value || parsed.name,
+    match: $('s-match').value || parsed.match, code, enabled: true };
+  const list = (V3.userscripts || []).filter(s => s.name !== item.name);
+  list.push(item);
+  save('userscripts', list);
+};
+$('s-import').onclick = async () => {
+  const r = await gooseInternal.action('v3:open-file',
+    { filters: [{ name: 'Userscript', extensions: ['js'] }] });
+  if (r && r.ok) {
+    const code = atob(r.base64);
+    const item = parseUserScript(code);
+    const list = (V3.userscripts || []).filter(s => s.name !== item.name);
+    list.push(item);
+    save('userscripts', list);
+  }
+};
+$('c-save').onclick = () => {
+  const item = { name: $('c-name').value || 'Style', match: $('c-match').value || '*',
+    css: $('c-css').value, enabled: true };
+  const list = (V3.userstyles || []).filter(s => s.name !== item.name);
+  list.push(item);
+  save('userstyles', list);
+};
+$('consent-toggle').onchange = e => save('consentAuto', e.target.checked);
+gooseInternal.data().then(d => { applyTheme(d.settings); V3 = d.v3 || {}; render(); paintIcons(); });
+</script></body></html>

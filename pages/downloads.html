@@ -1,0 +1,101 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Downloads</title>
+<link rel="stylesheet" href="internal.css"></head><body><main class="wide">
+<h1><span data-icon="download" data-size="28"></span>Downloads</h1>
+<div class="toolbar">
+  <input type="text" id="search" placeholder="Search downloads" style="flex:1">
+  <button class="btn" id="clear"><span data-icon="trash" data-size="15"></span>Clear list</button>
+</div>
+<div id="list"><p class="muted">Loading...</p></div>
+</main>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+let allDownloads = [];
+function fmtBytes(n) {
+  if (!n && n !== 0) return '';
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+  return (n / 1073741824).toFixed(2) + ' GB';
+}
+function fmtEta(seconds) {
+  if (!isFinite(seconds) || seconds < 0) return '';
+  if (seconds < 60) return Math.ceil(seconds) + 's left';
+  if (seconds < 3600) return Math.ceil(seconds / 60) + 'm left';
+  return (seconds / 3600).toFixed(1) + 'h left';
+}
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const downloads = allDownloads.filter(d =>
+    (d.filename + d.url + (d.category || '')).toLowerCase().includes(q));
+  const el = document.getElementById('list'); el.innerHTML = '';
+  if (!downloads.length) {
+    el.innerHTML = '<p class="muted">No downloads match. Files you download appear here.</p>';
+    return;
+  }
+  let lastGroup = '';
+  for (const d of downloads) {
+    const group = d.category || 'Other';
+    if (group !== lastGroup) {
+      lastGroup = group;
+      const head = document.createElement('h2');
+      head.style.cssText = 'margin:24px 0 8px;font-size:16px';
+      head.textContent = group;
+      el.appendChild(head);
+    }
+    const r = document.createElement('div'); r.className = 'row'; r.style.cursor = 'default';
+    const pct = d.total > 0 ? Math.round(d.received / d.total * 100) : 0;
+    const speed = d.speed ? fmtBytes(d.speed) + '/s' : '';
+    const eta = d.speed && d.total > d.received ? fmtEta((d.total - d.received) / d.speed) : '';
+    const status = d.state === 'completed'
+      ? 'Done · ' + fmtBytes(d.total || d.received)
+      : d.state === 'progressing'
+        ? 'Downloading ' + pct + '% · ' + fmtBytes(d.received) + ' of ' + fmtBytes(d.total) +
+          (speed ? ' · ' + speed : '') + (eta ? ' · ' + eta : '')
+        : d.state === 'paused' ? 'Paused ' + pct + '%'
+        : d.state;
+    r.innerHTML = '<span style="color:var(--accent);display:flex">' + icon('file-text', 22) + '</span>' +
+      '<div class="grow"><div class="t"></div><div class="u"></div>' +
+      (d.state === 'progressing' || d.state === 'paused'
+        ? '<div class="progress"><div class="fill" style="width:' + pct + '%"></div></div>' : '') +
+      '</div><div class="when">' + fmtTime(d.time) + '</div>';
+    r.querySelector('.t').textContent = d.filename;
+    r.querySelector('.u').textContent = d.path + ' · ' + status;
+    const mk = (label, ic, fn) => {
+      const b = document.createElement('button'); b.className = 'btn small';
+      b.innerHTML = icon(ic, 14) + label;
+      b.onclick = (e) => { e.stopPropagation(); fn(); };
+      return b;
+    };
+    if (d.state === 'progressing') r.appendChild(mk('Pause', 'pause',
+      () => { gooseInternal.downloadControl(d.id, 'pause'); setTimeout(load, 400); }));
+    if (d.state === 'paused') r.appendChild(mk('Resume', 'play',
+      () => { gooseInternal.downloadControl(d.id, 'resume'); setTimeout(load, 400); }));
+    if (d.state === 'progressing' || d.state === 'paused') r.appendChild(mk('Cancel', 'x',
+      () => { gooseInternal.downloadControl(d.id, 'cancel'); setTimeout(load, 400); }));
+    if (d.state === 'cancelled' || d.state === 'interrupted') {
+      r.appendChild(mk('Retry', 'rotate-cw', () => nav(d.url, true)));
+    }
+    if (d.state === 'completed') {
+      r.appendChild(mk('Open', 'external', () => gooseInternal.openDownload(d.path)));
+      r.appendChild(mk('Show in folder', 'folder', () => gooseInternal.showDownload(d.path)));
+    }
+    el.appendChild(r);
+  }
+  paintIcons();
+}
+function load() {
+  gooseInternal.data().then(d => {
+    applyTheme(d.settings);
+    allDownloads = d.downloads || [];
+    render();
+  });
+}
+load();
+setInterval(load, 2000);
+document.getElementById('search').addEventListener('input', render);
+document.getElementById('clear').onclick = () => {
+  gooseInternal.downloadControl(null, 'clear');
+  setTimeout(load, 300);
+};
+</script></body></html>

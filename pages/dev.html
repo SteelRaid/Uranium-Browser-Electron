@@ -1,0 +1,174 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Developer Tools</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="code" data-size="26"></span> Developer and network tools</h1>
+
+<section class="card"><h2>Task manager</h2>
+<button id="tm-refresh" class="primary">Refresh</button>
+<div id="tm"></div></section>
+
+<section class="card"><h2>Request logger</h2>
+<p class="muted">Recent network requests across tabs (latest 300 kept in memory).</p>
+<input id="req-filter" placeholder="Filter by URL or type" style="width:60%">
+<button id="req-export">Export HAR-ish JSON</button>
+<div id="req-list" style="max-height:340px;overflow:auto"></div></section>
+
+<section class="card"><h2>Custom request headers</h2>
+<div id="header-list"></div>
+<input id="h-name" placeholder="Header name (X-Custom)" style="width:28%">
+<input id="h-value" placeholder="Value (empty = remove header)" style="width:34%">
+<input id="h-match" placeholder="Match pattern *api.example.com*" style="width:30%">
+<button id="h-add" class="primary">Add rule</button></section>
+
+<section class="card"><h2>Cookie editor</h2>
+<input id="ck-domain" placeholder="Domain filter (optional)" style="width:50%">
+<button id="ck-load">Load cookies</button>
+<div id="ck-list" style="max-height:300px;overflow:auto"></div>
+<h3>Set cookie</h3>
+<input id="ck-url" placeholder="https://example.com" style="width:34%">
+<input id="ck-name" placeholder="Name" style="width:24%">
+<input id="ck-value" placeholder="Value" style="width:34%">
+<button id="ck-set" class="primary">Set</button></section>
+
+<section class="card"><h2>Storage viewer (current tab)</h2>
+<button id="st-load">Load localStorage + sessionStorage</button>
+<div id="st-list"></div>
+<input id="st-key" placeholder="Key" style="width:30%">
+<input id="st-value" placeholder="Value" style="width:44%">
+<select id="st-store"><option value="local">localStorage</option>
+<option value="session">sessionStorage</option></select>
+<button id="st-set" class="primary">Set</button></section>
+</main>
+<script src="../icons.js"></script><script src="internal.js"></script>
+<script>
+let DATA = {}, V3 = {};
+const $ = id => document.getElementById(id);
+function table(headers, rows) {
+  const t = document.createElement('table');
+  t.style.cssText = 'width:100%;border-collapse:collapse;font-size:13px';
+  const head = document.createElement('tr');
+  headers.forEach(h => {
+    const th = document.createElement('th'); th.textContent = h;
+    th.style.cssText = 'text-align:left;padding:6px;border-bottom:1px solid var(--border,#3c4043)';
+    head.appendChild(th);
+  });
+  t.appendChild(head);
+  rows.forEach(cells => {
+    const tr = document.createElement('tr');
+    cells.forEach(c => {
+      const td = document.createElement('td');
+      if (c instanceof Node) td.appendChild(c); else td.textContent = c;
+      td.style.cssText = 'padding:6px;border-bottom:1px solid rgba(128,128,128,.18);word-break:break-all';
+      tr.appendChild(td);
+    });
+    t.appendChild(tr);
+  });
+  return t;
+}
+async function renderTaskManager() {
+  const d = await gooseInternal.data();
+  const tm = d.taskManager || { processes: [], tabs: [] };
+  const box = $('tm'); box.innerHTML = '';
+  box.appendChild(table(['PID', 'Type', 'CPU %', 'RAM MB', ''],
+    tm.processes.map(p => {
+      const kill = document.createElement('button');
+      kill.textContent = 'End process';
+      kill.onclick = async () => { await gooseInternal.action('v3:task-kill', p.pid); renderTaskManager(); };
+      return [p.pid, p.type, p.cpu, p.memoryMB, p.type === 'Browser' ? '' : kill];
+    })));
+  const h = document.createElement('h3'); h.textContent = 'Tabs'; box.appendChild(h);
+  box.appendChild(table(['Tab', 'URL', 'PID', 'State'],
+    tm.tabs.map(t => [t.title, t.url, t.pid || '-', t.discarded ? 'Discarded' : 'Live'])));
+}
+function renderRequests() {
+  const q = $('req-filter').value.toLowerCase();
+  const rows = (DATA.requestLog || [])
+    .filter(r => !q || r.url.toLowerCase().includes(q) || r.type.includes(q))
+    .slice(0, 150)
+    .map(r => [new Date(r.time).toLocaleTimeString(), r.type, r.status,
+      r.bytes ? Math.round(r.bytes / 1024) + ' KB' : '-', r.url]);
+  const box = $('req-list'); box.innerHTML = '';
+  box.appendChild(table(['Time', 'Type', 'Status', 'Size', 'URL'], rows));
+}
+function renderHeaders() {
+  const box = $('header-list'); box.innerHTML = '';
+  const rules = V3.headerRules || [];
+  if (!rules.length) box.innerHTML = '<p class="muted">No header rules.</p>';
+  rules.forEach((rule, i) => {
+    const d = document.createElement('div'); d.className = 'row';
+    d.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+    d.querySelector('.t').textContent = rule.name + ': ' + (rule.value || '(removed)');
+    d.querySelector('.u').textContent = rule.match || '*';
+    const del = document.createElement('button'); del.textContent = 'Delete';
+    del.onclick = async () => {
+      rules.splice(i, 1);
+      await gooseInternal.action('v3:set', { key: 'headerRules', value: rules });
+      V3.headerRules = rules; renderHeaders();
+    };
+    d.appendChild(del); box.appendChild(d);
+  });
+}
+$('tm-refresh').onclick = renderTaskManager;
+$('req-filter').oninput = renderRequests;
+$('req-export').onclick = async () => {
+  const har = { log: { version: '1.2', creator: { name: 'Uranium Browser', version: '3' },
+    entries: (DATA.requestLog || []).map(r => ({
+      startedDateTime: new Date(r.time).toISOString(),
+      request: { method: 'GET', url: r.url },
+      response: { status: r.status, content: { size: r.bytes || 0 } },
+      _resourceType: r.type })) } };
+  await gooseInternal.action('v3:save-file',
+    { name: 'goose-requests.har.json', base64: btoa(JSON.stringify(har, null, 2)) });
+};
+$('h-add').onclick = async () => {
+  const rules = V3.headerRules || [];
+  rules.push({ name: $('h-name').value.trim(), value: $('h-value').value,
+    match: $('h-match').value.trim() || '*', enabled: true });
+  await gooseInternal.action('v3:set', { key: 'headerRules', value: rules });
+  V3.headerRules = rules; renderHeaders();
+};
+$('ck-load').onclick = async () => {
+  const r = await gooseInternal.action('network:cookies', $('ck-domain').value.trim() || null);
+  const box = $('ck-list'); box.innerHTML = '';
+  const cookies = (r && r.cookies) || [];
+  if (!cookies.length) { box.innerHTML = '<p class="muted">No cookies found.</p>'; return; }
+  box.appendChild(table(['Name', 'Domain', 'Path', 'Secure', 'HttpOnly', 'Expires', ''],
+    cookies.map(c => {
+      const del = document.createElement('button'); del.textContent = 'Delete';
+      del.onclick = async () => {
+        await gooseInternal.action('network:cookie-delete', c);
+        $('ck-load').click();
+      };
+      return [c.name, c.domain, c.path, c.secure ? 'yes' : 'no', c.httpOnly ? 'yes' : 'no',
+        c.expirationDate ? new Date(c.expirationDate * 1000).toLocaleDateString() : 'session', del];
+    })));
+};
+$('ck-set').onclick = async () => {
+  await gooseInternal.action('v3:cookie-set',
+    { url: $('ck-url').value, name: $('ck-name').value, value: $('ck-value').value });
+  $('ck-load').click();
+};
+$('st-load').onclick = async () => {
+  const r = await gooseInternal.action('v3:storage');
+  const box = $('st-list'); box.innerHTML = '';
+  if (!r || !r.ok) { box.innerHTML = '<p class="muted">Open a website tab first, then load storage.</p>'; return; }
+  const head = document.createElement('p');
+  head.className = 'muted'; head.textContent = 'Origin: ' + r.origin;
+  box.appendChild(head);
+  for (const [label, store] of [['localStorage', r.local], ['sessionStorage', r.session]]) {
+    const h = document.createElement('h3'); h.textContent = label; box.appendChild(h);
+    const entries = Object.entries(store || {});
+    box.appendChild(entries.length
+      ? table(['Key', 'Value'], entries)
+      : Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Empty.' }));
+  }
+};
+$('st-set').onclick = async () => {
+  await gooseInternal.action('v3:storage-set',
+    { store: $('st-store').value, key: $('st-key').value, value: $('st-value').value });
+  $('st-load').click();
+};
+gooseInternal.data().then(d => {
+  applyTheme(d.settings); DATA = d; V3 = d.v3 || {};
+  renderTaskManager(); renderRequests(); renderHeaders(); paintIcons();
+});
+</script></body></html>

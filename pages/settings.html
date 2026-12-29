@@ -1,0 +1,1237 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Settings</title>
+<link rel="stylesheet" href="internal.css">
+<style>
+.hidden { display:none !important; }
+body { display:flex; min-height:100vh; }
+#side { width:290px; flex:none; padding:26px 16px; border-right:1px solid var(--bg3);
+  position:sticky; top:0; height:100vh; overflow:auto; }
+#side h1 { font-size:24px; margin:0 8px 20px; }
+#side nav button { display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+  background:none; border:0; color:var(--fg2); padding:10px 12px; border-radius:8px;
+  font-size:14.5px; cursor:pointer; margin:1px 0; }
+#side nav button:hover { background:var(--bg2); color:var(--fg); }
+#side nav button.on { background:var(--bg3); color:var(--fg); }
+#side nav button .ic { color:var(--fg3); }
+#side nav button.on .ic { color:var(--accent); }
+#content { flex:1; min-width:0; padding:26px 40px 90px; max-width:920px; }
+#search-settings { width:100%; height:42px; border-radius:21px; border:1px solid var(--border);
+  background:var(--bg2); color:var(--fg); padding:0 20px; font-size:15px; outline:none; margin-bottom:22px; }
+.cat { display:none; }
+.cat.on { display:block; }
+.cat > h2 { font-size:21px; font-weight:500; margin:6px 0 18px; }
+.layout-picker { display:flex; gap:16px; flex-wrap:wrap; margin:14px 0 6px; }
+.layout-opt { text-align:center; cursor:pointer; }
+.layout-opt .thumb { width:150px; height:96px; border:2px solid var(--border); border-radius:10px;
+  background:var(--bg); position:relative; overflow:hidden; margin-bottom:8px; }
+.layout-opt.sel .thumb { border-color:var(--accent); }
+.layout-opt .bar { position:absolute; background:var(--bg4); border-radius:3px; }
+.layout-opt .radio { width:16px; height:16px; border-radius:50%; border:2px solid var(--fg3);
+  margin:6px auto 0; }
+.layout-opt.sel .radio { border-color:var(--accent);
+  background:radial-gradient(circle, var(--accent) 0 5px, transparent 6px); }
+.profile-card { display:flex; align-items:center; gap:18px; }
+.avatar { width:64px; height:64px; border-radius:50%; background:var(--bg4); color:var(--fg);
+  display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:600; flex:none; }
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{border:1px solid var(--border);background:var(--bg2);color:var(--fg);border-radius:18px;
+ padding:8px 14px;cursor:pointer;font-size:13.5px}
+.chip:hover{border-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.seg button{background:var(--bg2);color:var(--fg2);border:0;padding:9px 20px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#111;font-weight:600}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.swatch{width:38px;height:38px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.swatch.sel{border-color:var(--fg)}
+.preview-mock{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:12px 0}
+.preview-mock .pm-bar{height:34px;display:flex;gap:6px;align-items:center;padding:0 10px}
+.preview-mock .pm-tab{width:110px;height:20px;border-radius:6px;background:rgba(255,255,255,.25)}
+.preview-mock .pm-body{height:90px;background:var(--bg)}
+.hubrow{display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid var(--bg3)}
+.hubrow .grow{flex:1}.hubrow .t{font-size:15px}.hubrow .u{color:var(--fg3);font-size:13px}
+@media (max-width:820px){#side{width:210px;padding:20px 10px}#content{padding:20px 18px 70px}}
+@media (max-width:620px){body{flex-direction:column}#side{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--bg3)}#side nav{display:flex;flex-wrap:wrap;gap:4px}#side nav button{width:auto}}
+</style></head><body>
+<aside id="side">
+<h1>Settings</h1>
+<nav id="cats"></nav>
+</aside>
+<div id="content">
+<input id="search-settings" placeholder="Search settings" spellcheck="false">
+<section class="cat" data-cat="profiles"><h2>Profiles</h2>
+<div id="profile-cards"></div>
+<div class="toolbar"><button class="btn primary" id="add-profile">Add profile</button>
+<button class="btn" id="guest-window">Open guest window</button></div>
+<div class="card"><h2>Profile settings</h2>
+<p class="muted">These settings apply to this profile in Uranium Browser. Each profile has its
+own bookmarks, history, passwords, extensions and settings.</p>
+<div class="toolbar">
+<button class="btn" id="import-open">Import browser data</button>
+<button class="btn" onclick="nav('uranium://profiles')">Profile preferences</button>
+<button class="btn" id="profile-export">Export profile</button>
+<button class="btn" id="profile-import">Import profile file</button>
+<span class="muted" id="profile-status"></span></div>
+<div id="import-box" class="hidden">
+<h3>Import browser data</h3>
+<p class="muted">The import wizard brings bookmarks, history, passwords, cookies,
+addresses, payment cards and search engines from Chrome, Edge, Brave, Opera, Vivaldi,
+Chromium and Firefox profiles found on this computer. Passwords and cookies are
+decrypted locally with your Windows account key (DPAPI); nothing leaves this computer.
+Close the other browser first so its databases are not locked.</p>
+<div id="import-sources"></div>
+<div class="toolbar">
+<button class="btn primary" onclick="nav('uranium://import')">Open import wizard</button>
+<button class="btn" id="import-bookmarks-file">Import bookmarks file (JSON/HTML)</button>
+<button class="btn" id="import-passwords-file">Import passwords CSV</button>
+<span class="muted" id="import-status"></span></div>
+</div></div></section>
+
+<section class="cat" data-cat="passwords"><h2>Passwords and autofill</h2>
+<div class="card">
+<label class="switch"><span>Offer to save passwords</span><input type="checkbox" id="pw-save"></label>
+<label class="switch"><span>Autofill saved passwords</span><input type="checkbox" id="pw-autofill"></label>
+<div class="toolbar">
+<button class="btn" onclick="nav('uranium://passwords')">Manage passwords</button>
+<button class="btn" onclick="nav('uranium://apps')">Password generator and authenticator</button>
+</div></div>
+<div class="card"><h2>Import data from Google Chrome</h2>
+<p class="muted">Bring bookmarks, history, passwords, cookies, addresses, payment cards
+and search engines from Chrome, Edge, Brave, Opera, Vivaldi, Chromium or Firefox
+profiles found on this computer. Everything is decrypted and imported locally; close
+the other browser first.</p>
+<div class="toolbar"><button class="btn primary" onclick="nav('uranium://import')">Import browser data</button></div></div>
+<div class="card"><h2>Payment methods</h2>
+<p class="muted">Cards are stored encrypted with your operating-system key. The CVV security
+code is <b>never</b> stored; you type it yourself at checkout.</p>
+<div id="cards-list"></div>
+<label class="switch">Name on card <input type="text" id="card-name" style="min-width:220px"></label>
+<label class="switch">Card number <input type="text" id="card-number" inputmode="numeric" style="min-width:220px" placeholder="1234 5678 9012 3456"></label>
+<label class="switch">Expiry (MM/YY) <input type="text" id="card-expiry" style="width:110px" placeholder="12/28"></label>
+<div class="toolbar"><button class="btn primary" id="card-add">Add card</button>
+<span class="muted" id="card-status"></span></div>
+<label class="switch"><span>Autofill payment forms</span><input type="checkbox" data-set="paymentAutofill"></label>
+</div>
+<div class="card"><h2>Addresses and more</h2>
+<div id="addr-list"></div>
+<label class="switch">Full name <input type="text" id="addr-name" style="min-width:220px"></label>
+<label class="switch">Street address <input type="text" id="addr-street" style="min-width:280px"></label>
+<label class="switch">City <input type="text" id="addr-city" style="min-width:180px"></label>
+<label class="switch">State <input type="text" id="addr-state" style="min-width:180px"></label>
+<label class="switch">PIN / postcode <input type="text" id="addr-pin" style="width:130px"></label>
+<label class="switch">Country <input type="text" id="addr-country" style="min-width:180px"></label>
+<label class="switch">Phone <input type="text" id="addr-phone" style="min-width:180px"></label>
+<label class="switch">Email <input type="text" id="addr-email" style="min-width:220px"></label>
+<div class="toolbar"><button class="btn primary" id="addr-add">Add address</button>
+<span class="muted" id="addr-status"></span></div>
+<label class="switch"><span>Autofill addresses</span><input type="checkbox" data-set="addressAutofill"></label>
+<label class="switch"><span>Enhanced autofill<span class="hint">Suggest saved cards and addresses on checkout and address forms</span></span>
+<input type="checkbox" data-set="enhancedAutofill"></label>
+</div></section>
+
+<section class="cat" data-cat="appearance"><h2>Appearance and behaviour</h2>
+<div class="card"><h2>Layout</h2>
+<div class="layout-picker" id="layout-picker"></div>
+<label class="switch"><span>Show vertical tabs on right side</span><input type="checkbox" id="lay-right"></label>
+<label class="row"><span>Vertical tabs<span class="hint">Auto-hide collapses the rail; hover expands it over the page. Ctrl+Alt+V pins it open.</span></span>
+<select id="lay-autohide"><option value="always">Always show</option><option value="icons">Auto-hide to icons</option><option value="hidden">Auto-hide fully</option></select></label>
+<label class="row"><span>Animations<span class="hint">Smooth shell motion, kept lightweight</span></span>
+<select id="animations"><option value="full">Full</option><option value="subtle">Subtle</option><option value="off">Off</option></select></label>
+<label class="switch"><span>Reduce motion<span class="hint">Disable rail and menu animations</span></span><input type="checkbox" id="reduced-motion"></label>
+<h3 style="margin-top:20px">Homepage (new tab page)</h3>
+<label class="switch"><span>Show shortcuts<span class="hint">Shortcut tiles on the homepage</span></span><input type="checkbox" data-set="newtabShowShortcuts"></label>
+<label class="switch"><span>Show history<span class="hint">Recent history on the homepage</span></span><input type="checkbox" data-set="newtabShowHistory"></label>
+<label class="switch"><span>Show widgets<span class="hint">Clock and weather widgets on the homepage</span></span><input type="checkbox" data-set="newtabShowWidgets"></label>
+<label class="switch"><span>Centred address bar</span><input type="checkbox" id="lay-centred"></label>
+<label class="switch"><span>Minimal URL in the address bar<span class="hint">Show only the domain until you click the address bar</span></span><input type="checkbox" id="lay-minimal"></label>
+<label class="switch"><span>Show loading progress in the address bar</span><input type="checkbox" id="lay-progress"></label>
+<label class="switch"><span>Frameless mode<span class="hint">Automatically hide browser UI until you hover over the window edge</span></span><input type="checkbox" id="lay-frameless"></label>
+<label class="switch"><span>Always show the sidebar</span><input type="checkbox" id="lay-always-sidebar"></label>
+<label class="switch"><span>Always show the top bar</span><input type="checkbox" id="lay-always-topbar"></label>
+</div>
+<div class="card"><h2>Overall appearance</h2>
+<div class="seg" id="theme-seg">
+<button data-theme="system">System</button><button data-theme="light">Light</button>
+<button data-theme="dark">Dark</button></div>
+<select id="theme" class="hidden"><option value="dark">Dark</option><option value="light">Light</option>
+<option value="system">System</option></select>
+<h3 style="margin-top:20px">Colour theme</h3>
+<div class="swatches" id="swatches"></div>
+<label class="switch"><span>Image theme<span class="hint">Image URL used as the new-tab background</span></span>
+<input type="text" id="image-theme" style="min-width:280px" placeholder="https://.../wallpaper.jpg"></label>
+<div class="preview-mock"><div class="pm-bar" id="pm-bar">
+<div class="pm-tab"></div><div class="pm-tab"></div></div><div class="pm-body"></div></div>
+<div class="toolbar"><button class="btn" id="theme-restore">Restore default theme</button>
+<label class="switch" style="flex:1"><span>Follow device colours<span class="hint">Use the Windows accent colour</span></span>
+<input type="checkbox" data-set="followDeviceColours"></label></div>
+<h3 style="margin-top:20px">AI theme generator</h3>
+<p class="muted">Describe a mood; with your own AI key (Tools) a palette is generated,
+otherwise a local keyword palette is used. No key is bundled.</p>
+<div class="toolbar"><input type="text" id="ai-theme-prompt" placeholder="calm ocean at dawn"
+style="flex:1;min-width:220px"><button class="btn primary" id="ai-theme-btn">Generate theme</button>
+<span class="muted" id="ai-theme-status"></span></div>
+</div>
+<div class="card"><h2>Page colours</h2>
+<label class="switch">Page colours
+<select data-set="pageColours"><option value="system">System</option>
+<option value="custom">Custom</option><option value="dark">Force dark</option></select></label>
+<label class="switch"><span>Only apply page colours when a high-contrast theme is on</span>
+<input type="checkbox" data-set="pageColoursHighContrastOnly"></label>
+<label class="switch"><span>Specify sites<span class="hint">One domain per line where page colours always apply</span></span>
+<textarea id="page-colour-sites" rows="3" style="min-width:260px"></textarea></label>
+</div>
+<div class="card"><h2>Appearance</h2>
+<label class="switch">Accent colour <input type="color" id="accent"></label>
+<label class="switch">Show bookmarks bar <input type="checkbox" id="bbar"></label>
+<label class="switch">Default page zoom
+<select id="zoom"><option value="0.8">80%</option><option value="0.9">90%</option>
+<option value="1">100%</option><option value="1.1">110%</option>
+<option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+<label class="switch"><span>Zoom is remembered per site<span class="hint">Use the zoom indicator in the address bar, the menu, or Ctrl + / - / 0</span></span></label>
+<label class="switch">Font size
+<select id="fontsize"><option value="14">Small</option><option value="16">Medium</option>
+<option value="18">Large</option><option value="20">Very large</option></select></label>
+<div class="toolbar">
+<button class="btn" onclick="nav('uranium://customize')">Themes gallery and toolbar customiser</button>
+<button class="btn" onclick="nav('uranium://flags')">Flags and accessibility</button>
+</div></div>
+<div class="card"><h2>Other appearance settings</h2>
+<div class="hubrow"><div class="grow"><div class="t">Page zoom</div>
+<div class="u" id="zoom-levels">Per-site zoom levels appear here</div></div></div>
+<label class="switch"><span>Touch mode<span class="hint">Larger toolbar and tab targets</span></span>
+<select data-set="touchMode"><option value="auto">Auto</option><option value="on">On</option>
+<option value="off">Off</option></select></label>
+<label class="switch"><span>Rounded frame around web content</span>
+<input type="checkbox" data-set="roundedFrame"></label>
+<label class="switch"><span>Show Home button</span><input type="checkbox" data-set="homeButton"></label>
+<label class="switch"><span>Home button opens<span class="hint">Blank = new tab page, or a custom web address</span></span>
+<input type="text" data-set="homeButtonUrl" style="min-width:260px" placeholder="uranium://newtab"></label>
+<label class="switch">Bookmarks bar
+<select data-set="bookmarksBarMode"><option value="always">Always show</option>
+<option value="newtab">Only show on New tab page</option><option value="never">Never show</option></select></label>
+<label class="switch"><span>Show tab groups in bookmarks bar</span>
+<input type="checkbox" data-set="tabGroupsInBookmarksBar"></label>
+<label class="switch">Side panel position
+<select data-set="sidePanelPosition"><option value="right">Right</option>
+<option value="left">Left</option></select></label>
+<label class="switch"><span>Tab hover preview card: show preview images</span>
+<input type="checkbox" data-set="tabHoverImages"></label>
+<label class="switch"><span>Tab hover preview card: show memory usage</span>
+<input type="checkbox" data-set="tabHoverMemory"></label>
+<div class="toolbar">
+<button class="btn" onclick="nav('uranium://customize')">Customise toolbar</button>
+<button class="btn" id="toolbar-reset">Reset toolbar to default</button>
+<button class="btn" id="theme-reset2">Reset theme to default</button></div>
+</div>
+<div class="card"><h2>Context menus</h2>
+<label class="switch"><span>Right-click context menu</span>
+<input type="checkbox" data-set="contextMenuRightClick"></label>
+<label class="switch"><span>Hover menu on selected text</span>
+<input type="checkbox" data-set="contextMenuHover"></label>
+<label class="switch"><span>Mini menu on text selection (search, copy, translate)</span>
+<input type="checkbox" data-set="contextMenuMini"></label>
+</div>
+<div class="card"><h2>Browser behaviour and features</h2>
+<label class="switch"><span>Confirm before closing a window with multiple tabs</span>
+<input type="checkbox" data-set="confirmCloseMultiple"></label>
+<label class="switch"><span>Swipe between pages<span class="hint">Horizontal trackpad swipe goes back/forward</span></span>
+<input type="checkbox" data-set="swipePages"></label>
+<p class="muted">Mouse gestures and split screen are in Tabs below and the tab right-click menu.</p>
+</div>
+<div class="card"><h2>Fonts</h2>
+<label class="switch">Font size
+<select data-set-num="fontSize"><option value="14">Small</option><option value="16">Medium</option>
+<option value="18">Large</option><option value="20">Very large</option></select></label>
+<div class="toolbar"><button class="btn" onclick="nav('uranium://customize')">UI font and customise everything</button></div>
+</div>
+<div class="card"><h2>Tabs</h2>
+<label class="switch"><span>Vertical tabs<span class="hint">Also available as the Vertical layout above</span></span>
+<input type="checkbox" id="vertical"></label>
+<label class="switch"><span>Mouse gestures<span class="hint">Hold right mouse button and drag: left = back, right = forward, up = reload, down = new tab</span></span>
+<input type="checkbox" id="gestures"></label>
+</div></section>
+
+<section class="cat" data-cat="privacy"><h2>Privacy, search, and services</h2>
+<div class="card">
+<div class="toolbar">
+<button class="btn primary" onclick="nav('uranium://privacy')">Privacy dashboard</button>
+<button class="btn" onclick="nav('uranium://network')">Network and DNS</button>
+</div>
+<label class="switch"><span>Block trackers and ads<span class="hint">Real uBlock Origin is bundled; the built-in blocker stands down while uBO is on so requests are not scanned twice</span></span>
+<input type="checkbox" id="adblock"></label>
+<h3 style="margin-top:20px">Tracking prevention</h3>
+<label class="switch"><span>Basic<span class="hint">Block known trackers; third-party cookies allowed</span></span>
+<input type="radio" name="tp" value="basic"></label>
+<label class="switch"><span>Balanced (recommended)<span class="hint">Block trackers and tracking cookies</span></span>
+<input type="radio" name="tp" value="balanced"></label>
+<label class="switch"><span>Strict<span class="hint">Block all cross-site cookies, social widgets and strict tracker lists; some sites may break</span></span>
+<input type="radio" name="tp" value="strict"></label>
+<div class="hubrow"><div class="grow"><div class="t">Clear browsing data</div>
+<div class="u">History, cookies, cache, passwords and autofill with a time range</div></div>
+<button class="btn" onclick="document.getElementById('clear-data').scrollIntoView()">Open</button></div>
+<div class="hubrow"><div class="grow"><div class="t">Privacy</div>
+<div class="u">Dashboard, blocked trackers, fingerprinting, containers</div></div>
+<button class="btn" onclick="nav('uranium://privacy')">Open</button></div>
+<div class="hubrow"><div class="grow"><div class="t">Cookies</div>
+<div class="u">Third-party cookie mode, cookie manager, clear on exit</div></div>
+<button class="btn" onclick="nav('uranium://network')">Open</button></div>
+<div class="hubrow"><div class="grow"><div class="t">Site permissions</div>
+<div class="u">Camera, microphone, location, notifications per site (below)</div></div></div>
+<div class="hubrow"><div class="grow"><div class="t">Fingerprinting protection</div>
+<div class="u">Canvas, hardware and screen signals are normalised. Skipped on game/video
+sites, where the canvas hooks cost frames.</div></div>
+<button class="btn" onclick="nav('uranium://privacy')">Open</button></div>
+<div class="hubrow"><div class="grow"><div class="t">Network and security</div>
+<div class="u">Secure DNS, proxy, certificates, privacy signals</div></div>
+<button class="btn" onclick="nav('uranium://network')">Open</button></div>
+<h3 style="margin-top:20px">Security</h3>
+<label class="switch"><span>Enhanced security mode<span class="hint">Extra warnings and stricter defaults; may slow some sites</span></span>
+<input type="checkbox" data-set="enhancedSecurity"></label>
+<label class="switch"><span>JavaScript optimisation (JIT)<span class="hint">Turning JIT off hardens against exploits but makes heavy sites and games much slower. Restart to apply.</span></span>
+<input type="checkbox" data-set="jsJit"></label>
+<label class="switch">Warn about insecure sites
+<select data-set="insecureWarnings"><option value="public">Public sites only</option>
+<option value="public-local">Public and local network sites</option>
+<option value="off">Off</option></select></label>
+<div class="toolbar">
+<button class="btn" onclick="nav('uranium://network')">Secure DNS settings</button>
+<button class="btn" id="cert-manager">Manage certificates</button>
+<span class="muted" id="cert-status"></span></div>
+<h3 style="margin-top:20px">Search and connected experiences</h3>
+<label class="switch"><span>Search suggestions from the search engine<span class="hint">Sends keystrokes to the engine as you type</span></span>
+<input type="checkbox" data-set="searchSuggestions"></label>
+<label class="switch"><span>Address-bar services<span class="hint">Calculator, unit conversion and quick answers in the address bar</span></span>
+<input type="checkbox" data-set="addressBarServices"></label>
+<h3 style="margin-top:20px">Uranium services</h3>
+<p class="muted">Choose which optional services may connect. Everything else stays on this device.</p>
+<label class="switch"><span>Search suggestions service</span><input type="checkbox" data-service="suggestions"></label>
+<label class="switch"><span>Weather (Open-Meteo)</span><input type="checkbox" data-service="weather"></label>
+<label class="switch"><span>AI sidebar (your own key)</span><input type="checkbox" data-service="ai"></label>
+<label class="switch"><span>Update checks</span><input type="checkbox" data-service="updates"></label>
+<h3 style="margin-top:20px">Privacy signals</h3>
+<p class="muted">Global Privacy Control (Sec-GPC) tells sites not to sell or share your data.
+Do Not Track (DNT) is the older signal. Both are sent together from Privacy settings.</p>
+<div class="toolbar"><button class="btn" onclick="nav('uranium://privacy')">Privacy signals and fingerprinting</button></div>
+<h2 style="margin-top:22px">Site permissions</h2>
+<div id="permissions"><p class="muted">No site permissions saved yet. When a site asks for camera, microphone, location or notifications, your choice is remembered here.</p></div>
+<h2 style="margin-top:22px" id="clear-data">Clear browsing data</h2>
+<div class="toolbar">
+<select id="clear-range"><option value="hour">Last hour</option><option value="day">Last 24 hours</option>
+<option value="week">Last 7 days</option><option value="all" selected>All time</option></select>
+<label><input type="checkbox" id="clear-history" checked> History</label>
+<label><input type="checkbox" id="clear-cookies" checked> Cookies and site data</label>
+<label><input type="checkbox" id="clear-cache" checked> Cached images and files</label>
+<label><input type="checkbox" id="clear-downloads"> Download history</label>
+<label><input type="checkbox" id="clear-passwords"> Passwords</label>
+<label><input type="checkbox" id="clear-autofill"> Autofill cards and addresses</label>
+<button class="btn danger" id="clear-btn">Clear data</button>
+<span class="muted" id="clear-status"></span></div>
+<p class="muted">Time range applies to history. Cookies, site data and cache are cleared in full.</p>
+</div></section>
+
+<section class="cat" data-cat="history"><h2>Browsing history</h2>
+<div class="card"><h2>History customisation</h2>
+<label class="switch"><span>Keep history for<span class="hint">Older entries are auto-deleted on startup and daily</span></span>
+<select id="hist-retention">
+<option value="forever">Forever</option><option value="1d">1 day</option>
+<option value="1w">1 week</option><option value="1m">1 month</option>
+<option value="3m">3 months</option><option value="1y">1 year</option></select></label>
+<label class="switch"><span>Pause history recording<span class="hint">Nothing is recorded while paused (incognito is never recorded)</span></span>
+<input type="checkbox" id="hist-paused"></label>
+<label class="switch"><span>Pause for this window only</span>
+<input type="checkbox" id="hist-paused-window"></label>
+<label class="switch"><span>Never record these domains<span class="hint">One per line, subdomains included</span></span>
+<textarea id="hist-exclude" rows="3" style="min-width:280px" placeholder="bank.example.com"></textarea></label>
+<label class="switch">Record downloads in history <input type="checkbox" id="hist-downloads"></label>
+<label class="switch">Record search queries <input type="checkbox" id="hist-searches"></label>
+<label class="switch"><span>Clear history on exit</span>
+<input type="checkbox" id="hist-clear-exit"></label>
+<div class="toolbar">
+<button class="btn" id="hist-clear-hour">Clear last hour</button>
+<button class="btn" id="hist-clear-day">Clear last 24 hours</button>
+<button class="btn" onclick="nav('uranium://history')">Open history</button>
+<button class="btn" onclick="nav('uranium://apps')">History statistics</button>
+<span class="muted" id="hist-status"></span></div>
+</div>
+<div class="card"><h2>History page display</h2>
+<label class="switch">Group by
+<select id="hist-group"><option value="date">Date</option>
+<option value="site">Site</option><option value="none">No grouping</option></select></label>
+<label class="switch">Sort
+<select id="hist-sort"><option value="newest">Newest first</option>
+<option value="oldest">Oldest first</option></select></label>
+<label class="switch">Density
+<select id="hist-density"><option value="comfortable">Comfortable</option>
+<option value="compact">Compact</option></select></label>
+<label class="switch">Show favicons <input type="checkbox" id="hist-favicons"></label>
+<label class="switch">Show times <input type="checkbox" id="hist-times"></label>
+</div>
+<div class="card"><h2>Export and import history</h2>
+<div class="toolbar">
+<button class="btn" id="hist-export-json">Export JSON</button>
+<button class="btn" id="hist-export-csv">Export CSV</button>
+<button class="btn" id="hist-export-html">Export HTML</button>
+<button class="btn" id="hist-import">Import history</button>
+</div></div></section>
+
+<section class="cat" data-cat="performance"><h2>System and performance</h2>
+<div class="chips">
+<button class="chip" onclick="document.getElementById('hw-accel-row').scrollIntoView()">Hardware Acceleration</button>
+<button class="chip" onclick="document.getElementById('bg-row').scrollIntoView()">Background mode</button>
+<button class="chip" onclick="document.getElementById('boost-row').scrollIntoView()">Start-up boost</button>
+<button class="chip" onclick="nav('uranium://network')">Proxy settings</button>
+<button class="chip" onclick="nav('uranium://perf')">Performance test (uranium://perf)</button>
+</div>
+<div class="card"><h2>Lite Mode (low-RAM PCs)</h2>
+<p class="muted">One switch for PCs with little RAM (for example 2 GB). It turns
+AV1 video off (preferring VP9/H.264), sets Memory Saver to Maximum with
+aggressive tab discarding, uses the Battery saver preset, Subtle animations
+with Reduce motion on, hides tab hover preview images, stops background apps
+and start-up boost, and pauses Dark Reader's per-page injection (uBlock
+Origin blocking stays as it is). On a PC with 4 GB of RAM or less it turns
+itself on at first run, with a notice. Turning Lite Mode off restores your
+previous settings. AV1 and the renderer process limit apply after a restart.
+Lite Mode reduces background work; Chromium itself is still a large engine,
+so very heavy sites can still be slow on 2 GB.</p>
+<label class="switch"><span>Lite Mode<span class="hint" id="lite-status">Recommended for 2 GB RAM PCs</span></span>
+<input type="checkbox" id="lite-mode"></label>
+</div>
+<div class="card"><h2>Performance mode</h2>
+<p class="muted">For YouTube and games choose <b>Maximum performance</b>, then restart the
+browser. Balanced is the default. Battery saver discards tabs sooner and reduces animation.
+GPU flags (rasterisation, zero-copy, D3D11 video decode on Windows) apply at launch.</p>
+<label class="switch"><span>Balanced (recommended)</span><input type="radio" name="perf" value="balanced"></label>
+<label class="switch"><span>Maximum performance (gaming)</span><input type="radio" name="perf" value="maximum"></label>
+<label class="switch"><span>Battery saver</span><input type="radio" name="perf" value="battery"></label>
+<span class="muted" id="perf-status"></span>
+<label class="switch" id="hw-accel-row"><span>Use hardware acceleration when available<span class="hint">GPU rasterisation and hardware video decode. Restart to apply. Turn off only if you see graphics glitches.</span></span>
+<input type="checkbox" data-set="hardwareAcceleration"></label>
+<label class="switch"><span>AV1 video<span class="hint">Off prefers VP9/H.264, which many PCs decode in hardware. Turn off if YouTube lags.</span></span>
+<input type="checkbox" data-set="av1"></label>
+<label class="switch"><span>Gaming mode automatically<span class="hint">Fullscreen, pointer lock or a known game site: memory saver and energy saver pause, notifications mute</span></span>
+<input type="checkbox" data-set="gamingAuto"></label>
+<label class="switch"><span>Mute notifications in gaming mode</span>
+<input type="checkbox" data-set="muteNotificationsGaming"></label>
+<label class="switch"><span>Energy saver<span class="hint">Reduces animation and background work</span></span>
+<input type="checkbox" data-set="energySaver"></label>
+<div class="toolbar"><button class="btn primary" onclick="nav('uranium://perf')">Open performance test</button></div>
+</div>
+<div class="card"><h2>Memory Saver</h2>
+<label class="switch"><span>Moderate<span class="hint">Discard inactive tabs after 30 minutes</span></span>
+<input type="radio" name="msl" value="moderate"></label>
+<label class="switch"><span>Balanced (recommended)<span class="hint">After 10 minutes</span></span>
+<input type="radio" name="msl" value="balanced"></label>
+<label class="switch"><span>Maximum<span class="hint">After 3 minutes; tabs reload when clicked</span></span>
+<input type="radio" name="msl" value="maximum"></label>
+<p class="muted">Audible, fullscreen, pointer-locked, pinned and always-active tabs are never discarded.</p>
+<label class="switch"><span>Differentiate hibernated tabs<span class="hint">Discarded tabs are shown greyscale</span></span>
+<input type="checkbox" data-set="differentiateHibernated"></label>
+<label class="switch"><span>Always keep these sites active<span class="hint">One domain per line; never discarded</span></span>
+<textarea id="keep-active" rows="3" style="min-width:260px" placeholder="youtube.com"></textarea></label>
+<label class="switch"><span>Tab hover preview card appearance: preview images</span>
+<input type="checkbox" data-set="tabHoverImages"></label>
+<label class="switch"><span>Tab hover preview card appearance: memory usage</span>
+<input type="checkbox" data-set="tabHoverMemory"></label>
+</div>
+<div class="card"><h2>System</h2>
+<label class="switch" id="bg-row"><span>Continue running background apps when Uranium Browser is closed<span class="hint">Keeps a tray icon; closing the window does not quit</span></span>
+<input type="checkbox" data-set="backgroundMode"></label>
+<label class="switch" id="boost-row"><span>Start-up boost<span class="hint">Pre-launch at Windows sign-in so the first window opens faster</span></span>
+<input type="checkbox" data-set="startupBoost"></label>
+<label class="switch"><span>Use the F12 key to open Developer tools</span>
+<input type="checkbox" data-set="f12Devtools"></label>
+<div class="toolbar">
+<button class="btn" id="printers-btn">Manage printers</button>
+<button class="btn" id="os-proxy-btn">Open computer proxy settings</button>
+<button class="btn" onclick="nav('uranium://shortcuts')">Keyboard shortcuts</button>
+<span class="muted" id="sys-status"></span></div>
+</div>
+<div class="card">
+<label class="switch"><span>Memory saver<span class="hint">Discard inactive tabs to free RAM; they reload when you click them. Pinned tabs are kept.</span></span>
+<span style="display:flex;gap:8px;align-items:center">
+<select id="memory-minutes"><option value="5">After 5 minutes</option><option value="10">After 10 minutes</option>
+<option value="30">After 30 minutes</option><option value="60">After 1 hour</option></select>
+<input type="checkbox" id="memory-saver"></span></label>
+<div class="toolbar">
+<button class="btn" onclick="nav('uranium://dev')">Task manager and request logger</button>
+<button class="btn" onclick="nav('uranium://network')">Bandwidth, cache and data saver</button>
+</div>
+<p class="muted" id="perf-memory"></p>
+</div></section>
+
+<section class="cat" data-cat="search"><h2>Search engine</h2>
+<div class="card">
+<label class="switch">Search engine
+<select id="engine">
+<option value="duckduckgo">DuckDuckGo (private default)</option><option value="google">Google</option>
+<option value="bing">Bing</option><option value="brave">Brave</option>
+<option value="startpage">Startpage</option><option value="ecosia">Ecosia</option>
+<option value="yandex">Yandex</option><option value="baidu">Baidu</option>
+<option value="kagi">Kagi</option><option value="mojeek">Mojeek</option>
+<option value="yahoo">Yahoo</option><option value="custom">Custom</option>
+</select></label>
+<label class="switch"><span>Custom search engine<span class="hint">Name and URL template with %s where the query goes. Until a valid template is entered, searches safely use DuckDuckGo.</span></span>
+<span style="display:flex;gap:8px">
+<input type="text" id="custom-engine-name" placeholder="Name" style="width:130px">
+<input type="text" id="custom-engine-url" placeholder="https://...?q=%s" style="min-width:250px">
+</span></label>
+<label class="switch"><span>Keyword site searches<span class="hint">One per line: keyword, space, URL template with %s. Bangs also work: !yt, !w, !gh, !maps</span></span>
+<textarea id="keywords" rows="5" style="min-width:340px"></textarea></label>
+<label class="switch"><span>Search suggestions<span class="hint">Off by default for privacy: suggestions send your keystrokes to the search engine as you type</span></span>
+<input type="checkbox" id="suggestions"></label>
+<label class="switch"><span>Local suggestions: browsing history</span>
+<input type="checkbox" data-set="localSuggestionsHistory"></label>
+<label class="switch"><span>Local suggestions: bookmarks</span>
+<input type="checkbox" data-set="localSuggestionsBookmarks"></label>
+<p class="muted">Manage search engines and site search with the keyword table above
+(for example <b>yt</b> for YouTube, <b>w</b> for Wikipedia). Change the default engine
+with the selector at the top of this page.</p>
+</div></section>
+
+<section class="cat" data-cat="default"><h2>Default browser</h2>
+<div class="card">
+<p class="muted">Make Uranium Browser your default browser so links from other apps open here.
+Windows requires you to confirm this yourself in system settings; no app can silently take over.</p>
+<button class="btn primary" id="default-browser-btn">Open Windows default apps settings</button>
+<p class="muted" id="default-browser-status"></p>
+</div></section>
+
+<section class="cat" data-cat="startup"><h2>On startup</h2>
+<div class="card">
+<label class="switch">Homepage <input type="text" id="homepage" style="min-width:280px"></label>
+<p class="muted">On startup</p>
+<label class="switch"><span>Ask every time<span class="hint">Show a "Restore last session?" popup; nothing from last time opens until you choose Restore</span></span><input type="radio" name="startup" value="ask"></label>
+<label class="switch"><span>Restore last session automatically<span class="hint">Reopen the windows and tabs you had open</span></span><input type="radio" name="startup" value="restore"></label>
+<label class="switch"><span>Open the new tab page</span><input type="radio" name="startup" value="newtab"></label>
+<label class="switch"><span>Open specific pages</span><input type="radio" name="startup" value="pages"></label>
+<label class="switch" id="startup-pages-row"><span>Startup pages<span class="hint">One URL per line</span></span>
+<textarea id="startup-pages" rows="3" style="min-width:280px"></textarea></label>
+<p class="muted">If the tab bar or toolbar ever disappears, press Ctrl+Shift+U anywhere,
+or reset the layout here. This returns to Classic layout with toolbars shown.</p>
+<button class="btn" id="reset-layout-btn">Reset layout (show toolbars)</button>
+</div></section>
+
+<section class="cat" data-cat="languages"><h2>Languages</h2>
+<div class="card">
+<p class="muted">Uranium Browser interface language is English for now. Web content, spell check
+and translation languages are configurable below.</p>
+<label class="switch">Spell check <input type="checkbox" id="spellcheck"></label>
+<label class="switch">Spell-check language
+<select id="spell-lang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
+<option value="hi">Hindi</option><option value="es">Spanish</option>
+<option value="fr">French</option><option value="de">German</option></select></label>
+<label class="switch"><span>Preferred web language<span class="hint">Sent as Accept-Language; restart pages to apply</span></span>
+<select id="accept-lang"><option value="">Browser default</option>
+<option value="en-US,en;q=0.9">English (US)</option><option value="en-GB,en;q=0.9">English (UK)</option>
+<option value="hi-IN,hi;q=0.9,en;q=0.8">Hindi</option><option value="es-ES,es;q=0.9">Spanish</option>
+<option value="fr-FR,fr;q=0.9">French</option><option value="de-DE,de;q=0.9">German</option>
+<option value="ta-IN,ta;q=0.9,en;q=0.8">Tamil</option><option value="te-IN,te;q=0.9,en;q=0.8">Telugu</option>
+</select></label>
+<label class="switch">Translate pages into
+<select id="translate-lang"><option value="en">English</option><option value="hi">Hindi</option>
+<option value="ta">Tamil</option><option value="te">Telugu</option><option value="es">Spanish</option>
+<option value="fr">French</option><option value="de">German</option></select></label>
+</div></section>
+
+<section class="cat" data-cat="downloads"><h2>Downloads</h2>
+<div class="card">
+<label class="switch"><span>Download folder<span class="hint" id="dl-dir">System Downloads folder</span></span>
+<button class="btn small" id="dl-choose">Change</button></label>
+<label class="switch">Ask where to save each file <input type="checkbox" id="dl-ask"></label>
+<label class="switch"><span>Sort downloads into category folders<span class="hint">Videos, Music, Images, Documents, Archives, Apps</span></span>
+<input type="checkbox" id="dl-categories"></label>
+<div class="toolbar"><button class="btn" onclick="nav('uranium://downloads')">Open downloads</button></div>
+</div></section>
+
+<section class="cat" data-cat="accessibility"><h2>Accessibility</h2>
+<div class="card">
+<p class="muted">Dyslexia-friendly spacing, colour-blind filters, high contrast, night filter,
+forced dark mode per site and text-only mode live in Flags and accessibility.</p>
+<div class="toolbar"><button class="btn primary" onclick="nav('uranium://flags')">Open accessibility settings</button></div>
+<label class="switch">Font size
+<select id="fontsize2"><option value="14">Small</option><option value="16">Medium</option>
+<option value="18">Large</option><option value="20">Very large</option></select></label>
+<h3 style="margin-top:20px">Caption preferences</h3>
+<label class="switch">Caption size
+<select data-set="captionSize"><option value="small">Small</option>
+<option value="medium">Medium</option><option value="large">Large</option></select></label>
+<label class="switch">Caption style
+<select data-set="captionStyle"><option value="default">Default</option>
+<option value="high-contrast">High contrast</option><option value="boxed">Boxed</option></select></label>
+<p class="muted">Applies to read-aloud captions. Live captions for arbitrary audio need an
+operating-system speech service and are not bundled.</p>
+<label class="switch">Interface density
+<select data-set="interfaceDensity"><option value="default">Default</option>
+<option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
+<label class="switch"><span>Quick highlight of the focused object</span>
+<input type="checkbox" data-set="focusHighlight"></label>
+<label class="switch"><span>Navigate pages with a text cursor (F7 caret browsing)</span>
+<input type="checkbox" data-set="caretBrowsing"></label>
+<label class="switch"><span>Swipe between pages</span>
+<input type="checkbox" data-set="swipePages"></label>
+<label class="switch"><span>Background action confirmation toasts</span>
+<input type="checkbox" data-set="backgroundToasts"></label>
+</div></section>
+
+<section class="cat" data-cat="system"><h2>System</h2>
+<div class="card">
+<div class="toolbar">
+<button class="btn" onclick="nav('uranium://dev')">Task manager</button>
+<button class="btn" onclick="nav('uranium://network')">Network, proxy and DNS</button>
+<button class="btn" onclick="nav('uranium://profiles')">Portable mode and profiles</button>
+</div>
+<p class="muted" id="system-info"></p>
+<div class="hubrow"><div class="grow"><div class="t">Keyboard shortcuts</div>
+<div class="u">View and customise shortcuts</div></div>
+<button class="btn" onclick="nav('uranium://shortcuts')">Open</button></div>
+<label class="switch"><span>Continue running background apps when Uranium Browser is closed</span>
+<input type="checkbox" data-set="backgroundMode"></label>
+<label class="switch"><span>Use graphics acceleration when available<span class="hint">Restart to apply</span></span>
+<input type="checkbox" data-set="hardwareAcceleration"></label>
+<div class="toolbar">
+<button class="btn" id="os-proxy-btn2">Open computer proxy settings</button>
+<button class="btn" onclick="nav('uranium://perf')">Performance test</button></div>
+</div></section>
+
+<section class="cat" data-cat="reset"><h2>Reset settings</h2>
+<div class="card">
+<p class="muted">Restore settings, layout, themes and toggles to defaults.
+Your bookmarks, passwords, history and scripts are kept unless you choose otherwise.</p>
+<label class="switch"><span>Keep my bookmarks, passwords, history and scripts</span>
+<input type="checkbox" id="reset-keep" checked></label>
+<button class="btn danger" id="reset-btn">Reset settings</button>
+<span class="muted" id="reset-status"></span>
+</div></section>
+
+<section class="cat" data-cat="extensions"><h2>Extensions</h2>
+<div class="card">
+<p class="muted">Get extensions from the <b>Chrome Web Store</b>: open the store,
+find an extension, and use the "Add to Uranium Browser" banner, or paste a
+store link on the Extensions page. Downloads happen only when you click, and
+you confirm the name, version and permissions before anything installs.
+Uranium Browser supports a subset of Chrome extension APIs, so some store
+extensions partly or fully will not work. Paid or private extensions may need
+a Google sign-in, which Google may block in embedded browsers.</p>
+<div class="toolbar"><button class="btn primary" onclick="nav('https://chromewebstore.google.com/')">Get extensions from Chrome Web Store</button>
+<button class="btn" onclick="nav('uranium://extensions')">Manage extensions</button></div>
+<label class="switch"><span>Automatically check Chrome Web Store extensions for updates<span class="hint">Notify only: nothing is downloaded or installed without your click</span></span>
+<input type="checkbox" data-set="extensionAutoUpdateCheck"></label>
+</div>
+<div class="card">
+<p class="muted">Install Chrome extensions from .crx/.zip files, Firefox add-ons from .xpi
+files, or load an unpacked folder. Electron supports a subset of Chrome extension APIs.</p>
+<div class="toolbar"><button class="btn primary" onclick="nav('uranium://extensions')">Manage extensions</button>
+<button class="btn" onclick="nav('uranium://scripts')">Userscripts and userstyles</button></div>
+</div></section>
+
+<section class="cat" data-cat="about"><h2>About Uranium Browser</h2>
+<div class="card">
+<p class="muted" id="versions">Loading...</p>
+<p class="muted">A Chrome-like browser shell built by us, running on the
+<b>Chromium engine via Electron</b> — the same engine family as Google Chrome,
+so real websites, CSS, JavaScript and video work. It is <b>not</b> Google Chrome:
+no Google sync, no Chrome Web Store one-click installs, no Widevine DRM, and Google may
+refuse account sign-in inside embedded browsers.</p>
+<div class="toolbar"><button class="btn" id="check-updates">Check for updates</button>
+<span class="muted" id="update-status"></span></div>
+</div></section>
+</div>
+<script src="../icons.js"></script>
+<script src="internal.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const set = (patch) => gooseInternal.setSettings(patch);
+const setV3 = (key, value) => gooseInternal.action('v3:set', { key, value });
+let DATA = null, V3 = {};
+
+const CATS = [
+  ['profiles', 'user', 'Profiles'],
+  ['passwords', 'key', 'Passwords and autofill'],
+  ['privacy', 'shield', 'Privacy, search, and services'],
+  ['appearance', 'palette', 'Appearance and behaviour'],
+  ['history', 'history', 'Browsing history'],
+  ['performance', 'gauge', 'System and performance'],
+  ['search', 'search', 'Search engine'],
+  ['default', 'globe', 'Default browser'],
+  ['startup', 'play', 'On startup'],
+  ['languages', 'languages', 'Languages'],
+  ['downloads', 'download', 'Downloads'],
+  ['accessibility', 'eye', 'Accessibility'],
+  ['system', 'settings', 'System'],
+  ['reset', 'refresh-ccw', 'Reset settings'],
+  ['extensions', 'puzzle', 'Extensions'],
+  ['about', 'info', 'About Uranium Browser'],
+];
+function showCat(id) {
+  document.querySelectorAll('#cats button').forEach(b =>
+    b.classList.toggle('on', b.dataset.cat === id));
+  document.querySelectorAll('.cat').forEach(c =>
+    c.classList.toggle('on', c.dataset.cat === id));
+  document.getElementById('content').scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+const navEl = $('cats');
+for (const [id, ic, label] of CATS) {
+  const b = document.createElement('button');
+  b.dataset.cat = id;
+  b.innerHTML = icon(ic, 18) + '<span></span>';
+  b.querySelector('span').textContent = label;
+  b.onclick = () => showCat(id);
+  navEl.appendChild(b);
+}
+$('search-settings').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if (!q) { showCat('profiles'); return; }
+  // Show every category containing a match, highlight via category buttons.
+  let first = null;
+  document.querySelectorAll('.cat').forEach(c => {
+    const hit = c.innerText.toLowerCase().includes(q);
+    c.classList.toggle('on', hit);
+    if (hit && !first) first = c.dataset.cat;
+  });
+  document.querySelectorAll('#cats button').forEach(b =>
+    b.classList.toggle('on', b.dataset.cat === first));
+});
+
+// Layout picker with preview thumbnails
+const LAYOUTS = [
+  ['classic', 'Classic', [[6,6,34,7],[44,6,34,7],[82,6,34,7],[6,17,128,7]]],
+  ['dynamic', 'Dynamic', [[6,6,128,7],[6,17,40,7],[50,17,40,7],[94,17,40,7]]],
+  ['compact', 'Compact', [[6,4,128,5],[6,12,128,5]]],
+  ['vertical', 'Vertical', [[6,6,128,7],[6,17,34,8],[6,28,34,8],[6,39,34,8]]],
+];
+function renderLayoutPicker() {
+  const box = $('layout-picker');
+  box.innerHTML = '';
+  const current = V3.layoutMode || (DATA.settings.verticalTabs ? 'vertical' : 'classic');
+  for (const [id, label, bars] of LAYOUTS) {
+    const opt = document.createElement('div');
+    opt.className = 'layout-opt' + (current === id ? ' sel' : '');
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    for (const [x, y, w, h] of bars) {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px';
+      thumb.appendChild(bar);
+    }
+    const name = document.createElement('div');
+    name.textContent = label;
+    const radio = document.createElement('div');
+    radio.className = 'radio';
+    opt.append(thumb, name, radio);
+    opt.onclick = async () => {
+      V3.layoutMode = id;
+      await setV3('layoutMode', id);
+      set({ verticalTabs: id === 'vertical' });
+      renderLayoutPicker();
+    };
+    box.appendChild(opt);
+  }
+}
+
+function renderProfiles() {
+  const box = $('profile-cards');
+  box.innerHTML = '';
+  const prof = DATA.profiles || { profiles: ['Default'], current: 'Default' };
+  for (const name of prof.profiles) {
+    const card = document.createElement('div');
+    card.className = 'card profile-card';
+    const av = document.createElement('div');
+    av.className = 'avatar';
+    av.textContent = (name[0] || 'G').toUpperCase();
+    const grow = document.createElement('div');
+    grow.style.flex = '1';
+    const title = document.createElement('div');
+    title.style.cssText = 'font-size:17px;font-weight:600';
+    title.textContent = name === 'Default' ? 'Profile 1 (Default)' : name;
+    const sub = document.createElement('div');
+    sub.className = 'muted';
+    sub.textContent = name === prof.current
+      ? 'Current profile. Bookmarks, history, passwords and settings are separate per profile.'
+      : 'Separate bookmarks, history, passwords and settings.';
+    grow.append(title, sub);
+    card.append(av, grow);
+    if (name !== prof.current) {
+      const open = document.createElement('button');
+      open.className = 'btn primary'; open.textContent = 'Open';
+      open.onclick = () => gooseInternal.action('v3:profile-launch', name);
+      card.appendChild(open);
+      if (name !== 'Default') {
+        const del = document.createElement('button');
+        del.className = 'btn'; del.innerHTML = icon('trash', 15);
+        del.title = 'Delete profile';
+        del.onclick = async () => {
+          if (confirm('Delete profile "' + name + '" and all its data?')) {
+            await gooseInternal.action('v3:profile-delete', name);
+            location.reload();
+          }
+        };
+        card.appendChild(del);
+      }
+    }
+    box.appendChild(card);
+  }
+}
+
+async function renderImportSources() {
+  const sources = await gooseInternal.action('import:detect');
+  const box = $('import-sources');
+  box.innerHTML = '';
+  if (!sources || !sources.length) {
+    box.innerHTML = '<p class="muted">No browser profile found in the usual ' +
+      'places. The wizard can also import from a folder you choose manually.</p>';
+    return;
+  }
+  for (const src of sources) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+    row.querySelector('.t').textContent = src.browser + ' — ' + src.profileName;
+    row.querySelector('.u').textContent = src.profilePath;
+    const btn = document.createElement('button');
+    btn.className = 'btn small';
+    btn.textContent = 'Import...';
+    btn.onclick = () => nav('uranium://import');
+    row.appendChild(btn);
+    box.appendChild(row);
+  }
+}
+
+function renderPermissions(perms) {
+  const el = $('permissions');
+  const origins = Object.keys(perms || {});
+  if (!origins.length) return;
+  el.innerHTML = '';
+  const tbl = document.createElement('table');
+  tbl.innerHTML = '<tr><th>Site</th><th>Permission</th><th>Setting</th></tr>';
+  for (const origin of origins) {
+    for (const [perm, value] of Object.entries(perms[origin])) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + esc(origin) + '</td><td>' + esc(perm) + '</td>';
+      const td = document.createElement('td');
+      const sel = document.createElement('select');
+      sel.innerHTML = '<option value="allow">Allow</option><option value="deny">Block</option><option value="ask">Ask (remove)</option>';
+      sel.value = value;
+      sel.onchange = async () => {
+        await gooseInternal.action('permission:set', { origin, permission: perm, value: sel.value });
+        if (sel.value === 'ask') tr.remove();
+      };
+      td.appendChild(sel);
+      tr.appendChild(td);
+      tbl.appendChild(tr);
+    }
+  }
+  el.appendChild(tbl);
+}
+
+gooseInternal.data().then(d => {
+  DATA = d; V3 = d.v3 || {};
+  applyTheme(d.settings);
+  const s = d.settings;
+  $('theme').value = s.theme || 'dark';
+  $('accent').value = s.accent || '#8ab4f8';
+  $('bbar').checked = s.bookmarksBar !== false;
+  $('zoom').value = String(s.zoom || 1);
+  $('fontsize').value = String(s.fontSize || 16);
+  $('fontsize2').value = String(s.fontSize || 16);
+  $('engine').value = s.searchEngine || 'duckduckgo';
+  $('custom-engine-name').value = s.customEngineName || 'Custom';
+  $('custom-engine-url').value = s.customEngineUrl || '';
+  $('keywords').value = Object.entries(s.keywordSearches || {})
+    .map(([k, v]) => k + ' ' + v).join('\n');
+  $('vertical').checked = !!s.verticalTabs;
+  $('memory-saver').checked = s.memorySaver !== false;
+  $('memory-minutes').value = String(s.memorySaverMinutes || 10);
+  $('gestures').checked = s.mouseGestures !== false;
+  $('suggestions').checked = !!s.searchSuggestions;
+  $('homepage').value = s.homepage || 'uranium://newtab';
+  document.querySelectorAll('input[name="startup"]').forEach(r => {
+    r.checked = r.value === (s.startup || 'ask');
+  });
+  $('startup-pages').value = s.startupPages || '';
+  $('adblock').checked = !!s.adblock;
+  $('pw-save').checked = s.passwordsSave !== false;
+  $('pw-autofill').checked = s.passwordsAutofill !== false;
+  $('dl-ask').checked = !!s.askDownload;
+  if (s.downloadDir) $('dl-dir').textContent = s.downloadDir;
+  $('spellcheck').checked = s.spellcheck !== false;
+  $('spell-lang').value = s.spellcheckLang || 'en-US';
+  $('accept-lang').value = s.acceptLanguage || '';
+  $('translate-lang').value = s.translateLang || 'en';
+  $('dl-categories').checked = V3.downloadCategories !== false;
+  $('lay-right').checked = V3.verticalSide === 'right';
+  $('lay-autohide').value = V3.verticalAutoHide || (V3.autoExpandTabs ? 'icons' : 'always');
+  $('reduced-motion').checked = !!s.reducedMotion;
+  $('animations').value = s.animations || 'full';
+  $('lay-centred').checked = !!V3.centredAddress;
+  $('lay-minimal').checked = !!V3.minimalUrl;
+  $('lay-progress').checked = V3.progressInAddress !== false;
+  $('lay-frameless').checked = !!V3.frameless;
+  $('lay-always-sidebar').checked = !!V3.alwaysSidebar;
+  $('lay-always-topbar').checked = !!V3.alwaysTopbar;
+  const hprefs = V3.historyPrefs || {};
+  $('hist-retention').value = hprefs.retention || 'forever';
+  $('hist-paused').checked = !!hprefs.paused;
+  $('hist-exclude').value = (hprefs.excludeDomains || []).join('\n');
+  $('hist-downloads').checked = hprefs.recordDownloads !== false;
+  $('hist-searches').checked = hprefs.recordSearches !== false;
+  $('hist-group').value = hprefs.group || 'date';
+  $('hist-sort').value = hprefs.sort || 'newest';
+  $('hist-density').value = hprefs.density || 'comfortable';
+  $('hist-favicons').checked = hprefs.showFavicons !== false;
+  $('hist-times').checked = hprefs.showTimes !== false;
+  $('hist-clear-exit').checked = !!s.clearOnExitHistory;
+  $('versions').textContent =
+    'Uranium Browser ' + (d.appVersion || '4.0.0') + ' · Electron ' + d.versions.electron +
+    ' · Chromium ' + d.versions.chrome + ' · Node ' + d.versions.node +
+    ' · Profile: ' + (d.profiles ? d.profiles.current : 'Default');
+  $('perf-memory').textContent = 'Uranium is using about ' + d.memoryMB + ' MB of RAM across all processes.';
+  $('lite-mode').checked = !!s.liteMode;
+  $('lite-status').textContent = s.liteMode
+    ? 'On. Turn off to restore your previous settings.'
+    : 'Recommended for 2 GB RAM PCs' +
+      (d.totalRamGB ? ' (this PC reports about ' + d.totalRamGB + ' GB)' : '');
+  $('system-info').textContent = 'Profile: ' + (d.profiles ? d.profiles.current : 'Default') +
+    (V3.portable ? ' · Portable mode on (data beside the executable)' : ' · Standard install data folder');
+  renderPermissions(d.permissions);
+  renderLayoutPicker();
+  renderProfiles();
+  paintIcons();
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.replace('#', '');
+    if (CATS.some(c => c[0] === h)) showCat(h);
+  });
+  const hash = location.hash.replace('#', '');
+  showCat(CATS.some(c => c[0] === hash) ? hash : 'profiles');
+});
+
+const bind = (id, fn) => { $(id).onchange = (e) => fn(e.target); };
+bind('theme', el => { set({ theme: el.value }); setTimeout(() => location.reload(), 150); });
+bind('accent', el => { set({ accent: el.value }); document.documentElement.style.setProperty('--accent', el.value); });
+bind('bbar', el => set({ bookmarksBar: el.checked }));
+bind('zoom', el => set({ zoom: Number(el.value) }));
+bind('fontsize', el => set({ fontSize: Number(el.value) }));
+bind('fontsize2', el => set({ fontSize: Number(el.value) }));
+bind('engine', el => set({ searchEngine: el.value }));
+bind('custom-engine-name', el => set({ customEngineName: el.value.trim() || 'Custom' }));
+bind('custom-engine-url', el => set({ customEngineUrl: el.value.trim() }));
+bind('keywords', el => {
+  const table = {};
+  for (const line of el.value.split('\n')) {
+    const m = line.trim().match(/^([a-z][a-z0-9_-]*)\s+(\S+)$/i);
+    if (m && m[2].includes('%s')) table[m[1].toLowerCase()] = m[2];
+  }
+  set({ keywordSearches: table });
+});
+bind('vertical', el => {
+  set({ verticalTabs: el.checked });
+  setV3('layoutMode', el.checked ? 'vertical' : 'classic');
+});
+bind('memory-saver', el => set({ memorySaver: el.checked }));
+bind('memory-minutes', el => set({ memorySaverMinutes: Number(el.value) }));
+bind('gestures', el => set({ mouseGestures: el.checked }));
+bind('suggestions', el => { set({ searchSuggestions: el.checked });
+  document.querySelectorAll('input[data-set="searchSuggestions"]')
+    .forEach(x => { x.checked = el.checked; }); });
+bind('homepage', el => set({ homepage: el.value.trim() || 'uranium://newtab' }));
+document.querySelectorAll('input[name="startup"]').forEach(r => {
+  r.onchange = () => { if (r.checked) set({ startup: r.value }); };
+});
+bind('startup-pages', el => set({ startupPages: el.value }));
+$('reset-layout-btn').onclick = async () => {
+  await gooseInternal.action('v3:reset-layout');
+  $('reset-layout-btn').textContent = 'Layout reset to Classic';
+};
+bind('adblock', el => set({ adblock: el.checked }));
+bind('pw-save', el => set({ passwordsSave: el.checked }));
+bind('pw-autofill', el => set({ passwordsAutofill: el.checked }));
+bind('dl-ask', el => set({ askDownload: el.checked }));
+bind('spellcheck', el => set({ spellcheck: el.checked }));
+bind('spell-lang', el => set({ spellcheckLang: el.value }));
+bind('accept-lang', el => set({ acceptLanguage: el.value }));
+bind('translate-lang', el => set({ translateLang: el.value }));
+bind('dl-categories', el => setV3('downloadCategories', el.checked));
+const hp = () => ({ retention: $('hist-retention').value, paused: $('hist-paused').checked,
+  excludeDomains: $('hist-exclude').value.split('\n').map(x => x.trim().toLowerCase()).filter(Boolean),
+  recordDownloads: $('hist-downloads').checked, recordSearches: $('hist-searches').checked,
+  group: $('hist-group').value, sort: $('hist-sort').value, density: $('hist-density').value,
+  showFavicons: $('hist-favicons').checked, showTimes: $('hist-times').checked });
+const saveHp = async () => {
+  await setV3('historyPrefs', hp());
+  const r = await gooseInternal.action('v3:history-prune');
+  $('hist-status').textContent = r && r.pruned ? 'Pruned ' + r.pruned + ' old entries.' : 'Saved.';
+};
+for (const id of ['hist-retention','hist-paused','hist-exclude','hist-downloads',
+  'hist-searches','hist-group','hist-sort','hist-density','hist-favicons','hist-times']) {
+  $(id).addEventListener('change', saveHp);
+}
+bind('hist-paused-window', el =>
+  gooseInternal.action('v3:history-pause-window', el.checked));
+bind('hist-clear-exit', el => set({ clearOnExitHistory: el.checked }));
+$('hist-clear-hour').onclick = async () => {
+  await gooseInternal.action('data:clear', { range: 'hour',
+    what: { history: true, cookies: false, cache: false } });
+  $('hist-status').textContent = 'Last hour cleared.';
+};
+$('hist-clear-day').onclick = async () => {
+  await gooseInternal.action('data:clear', { range: 'day',
+    what: { history: true, cookies: false, cache: false } });
+  $('hist-status').textContent = 'Last 24 hours cleared.';
+};
+for (const fmt of ['json', 'csv', 'html']) {
+  $('hist-export-' + fmt).onclick = async () => {
+    const r = await gooseInternal.action('v3:history-export', { format: fmt });
+    $('hist-status').textContent = r && r.ok ? 'Exported ' + r.count + ' entries.' : '';
+  };
+}
+$('hist-import').onclick = async () => {
+  const r = await gooseInternal.action('v3:history-import');
+  $('hist-status').textContent = r && r.ok ? 'Imported ' + r.added + ' entries.'
+    : (r && r.error ? 'Failed: ' + r.error : '');
+};
+bind('lay-right', el => setV3('verticalSide', el.checked ? 'right' : 'left'));
+bind('lay-autohide', el => { setV3('verticalAutoHide', el.value); setV3('autoExpandTabs', el.value !== 'always'); });
+bind('reduced-motion', el => set({ reducedMotion: el.checked }));
+bind('lite-mode', el => { set({ liteMode: el.checked }); setTimeout(() => location.reload(), 500); });
+bind('animations', el => set({ animations: el.value }));
+bind('lay-centred', el => setV3('centredAddress', el.checked));
+bind('lay-minimal', el => setV3('minimalUrl', el.checked));
+bind('lay-progress', el => setV3('progressInAddress', el.checked));
+bind('lay-frameless', el => setV3('frameless', el.checked));
+bind('lay-always-sidebar', el => setV3('alwaysSidebar', el.checked));
+bind('lay-always-topbar', el => setV3('alwaysTopbar', el.checked));
+
+$('dl-choose').onclick = async () => {
+  const res = await gooseInternal.action('download:dir');
+  if (res && res.ok) $('dl-dir').textContent = res.dir;
+};
+$('clear-btn').onclick = async () => {
+  await gooseInternal.action('data:clear', {
+    range: $('clear-range').value,
+    what: { history: $('clear-history').checked, cookies: $('clear-cookies').checked,
+      cache: $('clear-cache').checked, downloads: $('clear-downloads').checked,
+      passwords: $('clear-passwords').checked, autofill: $('clear-autofill').checked },
+  });
+  $('clear-status').textContent = 'Cleared.';
+};
+$('profile-export').onclick = async () => {
+  const res = await gooseInternal.action('profile:export');
+  $('profile-status').textContent = res && res.ok ? 'Profile exported.' : '';
+};
+$('profile-import').onclick = async () => {
+  const res = await gooseInternal.action('profile:import');
+  $('profile-status').textContent = res && res.ok ? 'Profile imported.'
+    : (res && res.error ? 'Failed: ' + res.error : '');
+};
+$('add-profile').onclick = async () => {
+  const name = prompt('Profile name');
+  if (!name) return;
+  const r = await gooseInternal.action('v3:profile-create', name);
+  if (r && r.ok) { await gooseInternal.action('v3:profile-launch', r.name); location.reload(); }
+  else alert((r && r.error) || 'Could not create profile');
+};
+$('guest-window').onclick = () => gooseInternal.action('v3:profile-launch', 'Guest');
+$('import-open').onclick = () => {
+  $('import-box').classList.toggle('hidden');
+  renderImportSources();
+};
+$('import-bookmarks-file').onclick = async () => {
+  const r = await gooseInternal.action('v3:import-bookmarks-file');
+  $('import-status').textContent = r && r.ok ? 'Imported ' + r.added + ' bookmarks.'
+    : (r && r.error ? 'Failed: ' + r.error : '');
+};
+$('import-passwords-file').onclick = async () => {
+  const r = await gooseInternal.action('v3:import-passwords-csv');
+  $('import-status').textContent = r && r.ok ? 'Imported ' + r.added + ' passwords.'
+    : (r && r.error ? 'Failed: ' + r.error : '');
+};
+$('default-browser-btn').onclick = async () => {
+  const r = await gooseInternal.action('v3:default-browser');
+  $('default-browser-status').textContent = r && r.ok
+    ? 'Opened ' + r.opened + '. ' + (r.note || '')
+    : ((r && r.error) || 'Could not open system settings.');
+};
+$('reset-btn').onclick = async () => {
+  if (!confirm('Reset settings to defaults?')) return;
+  const r = await gooseInternal.action('v3:reset-settings',
+    { keepData: $('reset-keep').checked });
+  $('reset-status').textContent = r && r.ok ? 'Settings reset. Reloading...' : 'Reset failed.';
+  setTimeout(() => location.reload(), 700);
+};
+$('check-updates').onclick = async () => {
+  const r = await gooseInternal.action('v3:update-check');
+  $('update-status').textContent = r && r.ok
+    ? 'Current ' + r.current + ', latest ' + r.remote +
+      (r.updateAvailable ? ' — update available' : ' — up to date')
+    : ((r && r.error) || 'Update check failed. Set an update URL in Flags.');
+};
+
+// ---- v3.1 generic bindings + hubs ----
+function bindGeneric() {
+  const st = (DATA && DATA.settings) || {};
+  document.querySelectorAll('[data-set]').forEach(el => {
+    const key = el.dataset.set;
+    if (el.type === 'checkbox') el.checked = !!st[key];
+    else el.value = st[key] === undefined ? '' : st[key];
+    el.onchange = () => set({ [key]: el.type === 'checkbox' ? el.checked : el.value });
+  });
+  document.querySelectorAll('[data-set-num]').forEach(el => {
+    el.value = String(st[el.dataset.setNum] || 16);
+    el.onchange = () => set({ [el.dataset.setNum]: Number(el.value) });
+  });
+  const services = st.gooseServices || {};
+  document.querySelectorAll('[data-service]').forEach(el => {
+    el.checked = services[el.dataset.service] !== false;
+    el.onchange = () => {
+      const next = { ...(DATA.settings.gooseServices || {}) };
+      next[el.dataset.service] = el.checked;
+      DATA.settings.gooseServices = next;
+      set({ gooseServices: next });
+    };
+  });
+  document.querySelectorAll('input[name="tp"]').forEach(el => {
+    el.checked = (st.trackingPrevention || 'balanced') === el.value;
+    el.onchange = async () => {
+      const r = await gooseInternal.action('v3:tracking-level', el.value);
+      if (r) DATA.settings.trackingPrevention = r.level;
+    };
+  });
+  document.querySelectorAll('input[name="perf"]').forEach(el => {
+    el.checked = (st.perfMode || 'balanced') === el.value;
+    el.onchange = async () => {
+      const r = await gooseInternal.action('v3:perf-preset', el.value);
+      $('perf-status').textContent = r && r.note ? r.note : '';
+      setTimeout(() => location.reload(), 600);
+    };
+  });
+  document.querySelectorAll('input[name="msl"]').forEach(el => {
+    el.checked = (st.memorySaverLevel || 'balanced') === el.value;
+    el.onchange = () => set({ memorySaverLevel: el.value });
+  });
+  const keep = $('keep-active');
+  if (keep) {
+    keep.value = (st.keepActiveSites || []).join('\n');
+    keep.onchange = () => set({ keepActiveSites: keep.value.split('\n')
+      .map(x => x.trim().toLowerCase()).filter(Boolean) });
+  }
+  const pcs = $('page-colour-sites');
+  if (pcs) {
+    pcs.value = (st.pageColourSites || []).join('\n');
+    pcs.onchange = () => set({ pageColourSites: pcs.value.split('\n')
+      .map(x => x.trim().toLowerCase()).filter(Boolean) });
+  }
+  const img = $('image-theme');
+  if (img) {
+    img.value = st.imageTheme || '';
+    img.onchange = () => { set({ imageTheme: img.value.trim() }); setV3('wallpaper', img.value.trim()); setV3('newtabWallpaper', img.value.trim()); };
+  }
+  // Theme segmented control
+  document.querySelectorAll('#theme-seg button').forEach(b => {
+    b.classList.toggle('on', (st.theme || 'dark') === b.dataset.theme);
+    b.onclick = () => { set({ theme: b.dataset.theme }); setTimeout(() => location.reload(), 150); };
+  });
+  // Colour theme swatches (15)
+  const colours = ['#8ab4f8','#7fd1e8','#a7e8bd','#2e7d4f','#ffc48f','#c65d21','#ffc2da',
+    '#c2437f','#cdb4ff','#6d3fc0','#ffe08a','#a9821f','#f28b82','#5f6368','#e8eaed'];
+  const box = $('swatches');
+  if (box) {
+    box.innerHTML = '';
+    for (const c of colours) {
+      const b = document.createElement('button');
+      b.className = 'swatch' + (st.accent === c ? ' sel' : '');
+      b.style.background = c; b.title = c;
+      b.onclick = () => {
+        set({ accent: c, colourTheme: c });
+        document.documentElement.style.setProperty('--accent', c);
+        $('pm-bar').style.background = c;
+        box.querySelectorAll('.swatch').forEach(x => x.classList.toggle('sel', x === b));
+      };
+      box.appendChild(b);
+    }
+    $('pm-bar').style.background = st.accent || '#8ab4f8';
+  }
+  // Zoom levels
+  const zl = $('zoom-levels');
+  if (zl) {
+    const siteZoom = V3.siteZoom || {};
+    const entries = Object.entries(siteZoom);
+    zl.textContent = entries.length
+      ? entries.map(([host, z]) => host + ' ' + Math.round(z * 100) + '%').join(' · ')
+      : 'No per-site zoom levels saved yet. Ctrl + / - on a site saves one.';
+  }
+  renderVaults();
+}
+function renderVaults() {
+  const cards = (V3 && V3.cards) || [];
+  const cl = $('cards-list');
+  if (cl) {
+    cl.innerHTML = cards.length ? '' : '<p class="muted">No cards saved.</p>';
+    for (const c of cards) {
+      const row = document.createElement('div'); row.className = 'hubrow';
+      row.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+      row.querySelector('.t').textContent = c.brand + ' ending ' + c.last4;
+      row.querySelector('.u').textContent = (c.name || '') + ' · expires ' + (c.expiry || '');
+      const del = document.createElement('button'); del.className = 'btn small'; del.textContent = 'Delete';
+      del.onclick = async () => { await gooseInternal.action('v3:card-delete', c.id); location.reload(); };
+      row.appendChild(del); cl.appendChild(row);
+    }
+  }
+  const addrs = (V3 && V3.addresses) || [];
+  const al = $('addr-list');
+  if (al) {
+    al.innerHTML = addrs.length ? '' : '<p class="muted">No addresses saved.</p>';
+    for (const a of addrs) {
+      const row = document.createElement('div'); row.className = 'hubrow';
+      row.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+      row.querySelector('.t').textContent = a.name;
+      row.querySelector('.u').textContent = [a.street, a.city, a.pin, a.country].filter(Boolean).join(', ');
+      const del = document.createElement('button'); del.className = 'btn small'; del.textContent = 'Delete';
+      del.onclick = async () => { await gooseInternal.action('v3:address-delete', a.id); location.reload(); };
+      row.appendChild(del); al.appendChild(row);
+    }
+  }
+}
+const _origDataThen = null;
+document.addEventListener('DOMContentLoaded', () => {
+  const iv = setInterval(() => { if (DATA) { clearInterval(iv); bindGeneric(); } }, 100);
+});
+$('card-add').onclick = async () => {
+  const r = await gooseInternal.action('v3:card-add', {
+    name: $('card-name').value, number: $('card-number').value, expiry: $('card-expiry').value });
+  $('card-status').textContent = r && r.ok ? 'Card saved (CVV never stored).' : ((r && r.error) || 'Failed');
+  if (r && r.ok) setTimeout(() => location.reload(), 500);
+};
+$('addr-add').onclick = async () => {
+  const r = await gooseInternal.action('v3:address-add', {
+    name: $('addr-name').value, street: $('addr-street').value, city: $('addr-city').value,
+    state: $('addr-state').value, pin: $('addr-pin').value, country: $('addr-country').value,
+    phone: $('addr-phone').value, email: $('addr-email').value });
+  $('addr-status').textContent = r && r.ok ? 'Address saved.' : 'Failed';
+  if (r && r.ok) setTimeout(() => location.reload(), 500);
+};
+$('theme-restore').onclick = () => { set({ accent: '#8ab4f8', colourTheme: '', imageTheme: '' }); location.reload(); };
+$('theme-reset2').onclick = () => { set({ accent: '#8ab4f8', colourTheme: '', imageTheme: '' }); location.reload(); };
+$('toolbar-reset').onclick = async () => {
+  await setV3('toolbarButtons', { reader: true, reading: true, star: true, downloads: true, panel: true, shield: true });
+  alert('Toolbar reset to default.');
+};
+$('ai-theme-btn').onclick = async () => {
+  const r = await gooseInternal.action('v3:ai-theme', $('ai-theme-prompt').value);
+  if (r && r.palette) {
+    set({ accent: r.palette[2], colourTheme: r.palette[1] });
+    document.documentElement.style.setProperty('--accent', r.palette[2]);
+    $('pm-bar').style.background = r.palette[1];
+    $('ai-theme-status').textContent = 'Applied: ' + r.palette.join(' ') + ' (' + r.source + ')';
+  }
+};
+const osOpen = async (what, statusId) => {
+  const r = await gooseInternal.action('v3:os-open', what);
+  const el = $(statusId);
+  if (el) el.textContent = r && r.ok ? 'Opened ' + r.opened : ((r && r.error) || 'Failed');
+};
+$('cert-manager').onclick = () => osOpen('certificates', 'cert-status');
+$('printers-btn').onclick = () => osOpen('printers', 'sys-status');
+$('os-proxy-btn').onclick = () => osOpen('proxy', 'sys-status');
+$('os-proxy-btn2').onclick = () => osOpen('proxy', 'sys-status');
+
+</script></body></html>

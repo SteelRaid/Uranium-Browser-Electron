@@ -1,0 +1,15 @@
+{
+  "name": "uranium-browser",
+  "version": "4.1.1",
+  "description": "Uranium Browser \u2014 a Chrome-like desktop browser shell on the Chromium engine (via Electron), with extensions including Chrome Web Store installs, privacy, networking, apps, Lite Mode for low-RAM PCs, and built-in uBlock Origin + Dark Reader",
+  "main": "main.js",
+  "author": "Uranium Browser contributors",
+  "scripts": {
+    "start": "electron .",
+    "test": "GOOSE_TEST=1 electron . --no-sandbox"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}

@@ -1,0 +1,229 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Customise</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="palette" data-size="26"></span> Customise Uranium</h1>
+
+<section class="card"><h2>Themes gallery</h2>
+<div id="themes" style="display:flex;gap:12px;flex-wrap:wrap"></div></section>
+
+<section class="card"><h2>Customise everything</h2>
+<p class="muted">Colours and layout apply to the browser shell immediately (live preview:
+watch the toolbar and tabs above). Leave a colour empty to use the theme.</p>
+<div id="cust-colours"></div>
+<div class="field"><label>UI font family</label>
+<input id="cust-font" placeholder="Segoe UI, Roboto, Arial, sans-serif" style="width:60%"></div>
+<div class="field"><label>UI font size (px)</label>
+<input id="cust-fontsize" type="number" min="11" max="20" style="width:90px"></div>
+<div class="field"><label>Tab shape</label>
+<select id="cust-tabshape"><option value="rounded">Rounded</option>
+<option value="square">Square</option></select></div>
+<div class="field"><label>Tab width (px)</label>
+<input id="cust-tabwidth" type="number" min="90" max="360" step="10" style="width:90px"></div>
+<div class="field"><label>Toolbar density</label>
+<select id="cust-density"><option value="comfortable">Comfortable</option>
+<option value="compact">Compact</option></select></div>
+<div class="field"><label>Icon size (px)</label>
+<input id="cust-iconsize" type="number" min="14" max="28" style="width:90px"></div>
+<div class="field"><label>New-tab greeting name</label>
+<input id="cust-greeting" placeholder="John" style="width:40%"></div>
+<div class="field"><label>New-tab search box style</label>
+<select id="cust-searchstyle"><option value="pill">Pill</option>
+<option value="square">Square</option><option value="minimal">Minimal</option></select></div>
+<button id="cust-save" class="primary">Apply customisation</button>
+<button id="cust-reset">Reset colours</button>
+</section>
+
+<section class="card"><h2>Toolbar buttons</h2>
+<p class="muted">Show or hide toolbar buttons. Applies immediately.</p>
+<div id="toolbar-toggles"></div></section>
+
+<section class="card"><h2>Sidebar web panels</h2>
+<p class="muted">Pin sites like WhatsApp, Telegram or ChatGPT in the sidebar.
+Open them from the panel button in the toolbar.</p>
+<div id="panel-list"></div>
+<input id="sp-name" placeholder="Name" style="width:30%">
+<input id="sp-url" placeholder="https://example.com" style="width:44%">
+<button id="sp-add" class="primary">Add panel</button></section>
+
+<section class="card"><h2>New tab page</h2>
+<label class="switch-row"><span>Weather widget</span><input type="checkbox" id="w-weather"></label>
+<label class="switch-row"><span>Clock widget</span><input type="checkbox" id="w-clock"></label>
+<div class="field"><label>Weather city</label>
+<input id="w-city" placeholder="Chennai" style="width:50%"></div>
+<div class="field"><label>Wallpaper (image URL, or leave empty for theme gradient)</label>
+<input id="w-wall" placeholder="https://example.com/wallpaper.jpg" style="width:70%"></div>
+<button id="w-save" class="primary">Save new-tab settings</button>
+<h3>Speed-dial tiles</h3>
+<div id="tile-list"></div>
+<input id="tile-name" placeholder="Name" style="width:30%">
+<input id="tile-url" placeholder="https://example.com" style="width:44%">
+<button id="tile-add" class="primary">Add tile</button></section>
+
+<section class="card"><h2>Custom browser UI CSS (advanced)</h2>
+<p class="muted">Injected into the browser shell itself. Broken CSS can make the UI hard to
+use; clear this box and restart to recover.</p>
+<textarea id="ui-css" rows="6" style="width:100%;font-family:monospace"
+placeholder="#toolbar { background: #10233f; }"></textarea>
+<button id="ui-css-save" class="primary">Apply UI CSS</button></section>
+</main>
+<script src="../icons.js"></script><script src="internal.js"></script>
+<script>
+let V3 = {};
+const $ = id => document.getElementById(id);
+const THEMES = [
+  ['midnight', 'Midnight', '#202124', '#8ab4f8'],
+  ['ocean', 'Ocean', '#0b2239', '#4fc3f7'],
+  ['forest', 'Forest', '#12261a', '#81c995'],
+  ['sunset', 'Sunset', '#2b1608', '#f9ab78'],
+  ['grape', 'Grape', '#211331', '#c58af9'],
+  ['rose', 'Rose', '#2b1018', '#f48fb1'],
+  ['mono', 'Mono', '#111111', '#e8eaed'],
+  ['paper', 'Paper (light)', '#f5f1e8', '#b26a00'],
+];
+async function save(key, value) {
+  V3[key] = value;
+  await gooseInternal.action('v3:set', { key, value });
+}
+function render() {
+  const box = $('themes'); box.innerHTML = '';
+  for (const [id, name, bg, accent] of THEMES) {
+    const card = document.createElement('button');
+    card.style.cssText = 'width:150px;height:92px;border-radius:12px;border:2px solid ' +
+      (V3.themePreset === id ? accent : 'transparent') + ';background:linear-gradient(135deg,' +
+      bg + ',' + accent + '55);color:#fff;cursor:pointer;text-align:left;padding:10px';
+    card.innerHTML = '<div style="font-weight:600"></div><div style="font-size:12px;opacity:.85">' +
+      (V3.themePreset === id ? 'Active theme' : 'Click to apply') + '</div>';
+    card.querySelector('div').textContent = name;
+    card.onclick = async () => {
+      await save('themePreset', id);
+      gooseInternal.setSettings({ accent, theme: id === 'paper' ? 'light' : 'dark' });
+      render();
+    };
+    box.appendChild(card);
+  }
+  const tb = $('toolbar-toggles'); tb.innerHTML = '';
+  const buttons = V3.toolbarButtons || {};
+  for (const key of ['shield', 'reader', 'reading', 'star', 'downloads', 'panel']) {
+    const row = document.createElement('label'); row.className = 'switch-row';
+    const span = document.createElement('span');
+    span.textContent = key[0].toUpperCase() + key.slice(1) + ' button';
+    const input = document.createElement('input'); input.type = 'checkbox';
+    input.checked = buttons[key] !== false;
+    input.onchange = () => { buttons[key] = input.checked; save('toolbarButtons', buttons); };
+    row.append(span, input);
+    tb.appendChild(row);
+  }
+  const pl = $('panel-list'); pl.innerHTML = '';
+  (V3.sidebarPanels || []).forEach((panel, i, arr) => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+    row.querySelector('.t').textContent = panel.name;
+    row.querySelector('.u').textContent = panel.url;
+    const up = document.createElement('button'); up.textContent = 'Up';
+    up.onclick = () => { if (i > 0) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; save('sidebarPanels', arr).then(render); } };
+    const del = document.createElement('button'); del.textContent = 'Remove';
+    del.onclick = () => save('sidebarPanels', arr.filter((_, j) => j !== i)).then(render);
+    row.append(up, del);
+    pl.appendChild(row);
+  });
+  const widgets = V3.widgets || {};
+  $('w-weather').checked = widgets.weather !== false;
+  $('w-clock').checked = widgets.clock !== false;
+  $('w-city').value = V3.weatherCity || '';
+  $('w-wall').value = V3.newtabWallpaper || '';
+  $('ui-css').value = V3.customUiCss || '';
+  const tl = $('tile-list'); tl.innerHTML = '';
+  const tiles = V3.speedDial || [];
+  if (!tiles.length) tl.innerHTML = '<p class="muted">Using default tiles. Add one to customise.</p>';
+  tiles.forEach((tile, i) => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<div class="grow"><div class="t"></div><div class="u"></div></div>';
+    row.querySelector('.t').textContent = tile.name;
+    row.querySelector('.u').textContent = tile.url;
+    const del = document.createElement('button'); del.textContent = 'Remove';
+    del.onclick = () => save('speedDial', tiles.filter((_, j) => j !== i)).then(render);
+    row.appendChild(del);
+    tl.appendChild(row);
+  });
+  paintIcons();
+}
+$('sp-add').onclick = () => {
+  const panels = V3.sidebarPanels || [];
+  panels.push({ name: $('sp-name').value || 'Panel', url: $('sp-url').value });
+  save('sidebarPanels', panels).then(render);
+};
+$('w-save').onclick = async () => {
+  await save('widgets', { weather: $('w-weather').checked, clock: $('w-clock').checked });
+  await save('weatherCity', $('w-city').value.trim() || 'Chennai');
+  await save('newtabWallpaper', $('w-wall').value.trim());
+  alert('Saved. Open a new tab to see it.');
+};
+$('tile-add').onclick = () => {
+  const tiles = V3.speedDial || [
+    { name: 'YouTube', url: 'https://www.youtube.com' },
+    { name: 'Gmail', url: 'https://mail.google.com' },
+    { name: 'GitHub', url: 'https://github.com' },
+    { name: 'Hacker News', url: 'https://news.ycombinator.com' },
+    { name: 'Wikipedia', url: 'https://en.wikipedia.org' },
+    { name: 'DuckDuckGo', url: 'https://duckduckgo.com' },
+  ];
+  tiles.push({ name: $('tile-name').value || 'Site', url: $('tile-url').value });
+  save('speedDial', tiles).then(render);
+};
+$('ui-css-save').onclick = () => save('customUiCss', $('ui-css').value);
+const CUST_COLOURS = [
+  ['accent', 'Accent'], ['toolbar', 'Toolbar'], ['tabbar', 'Tab bar'],
+  ['omnibox', 'Address bar'], ['background', 'Background'], ['text', 'Text'],
+];
+function renderCustomise() {
+  const cust = V3.customise || {};
+  const box = $('cust-colours'); box.innerHTML = '';
+  for (const [key, label] of CUST_COLOURS) {
+    const row = document.createElement('label'); row.className = 'switch-row';
+    const span = document.createElement('span'); span.textContent = label + ' colour';
+    const wrap = document.createElement('span');
+    wrap.style.cssText = 'display:flex;gap:8px;align-items:center';
+    const input = document.createElement('input');
+    input.type = 'color'; input.id = 'cust-' + key;
+    input.value = cust[key] || '#8ab4f8';
+    if (!cust[key]) input.dataset.cleared = '1';
+    const clear = document.createElement('button'); clear.textContent = 'Theme';
+    clear.onclick = () => { input.dataset.cleared = '1'; input.value = '#8ab4f8'; };
+    input.oninput = () => { delete input.dataset.cleared; };
+    wrap.append(input, clear);
+    row.append(span, wrap);
+    box.appendChild(row);
+  }
+  $('cust-font').value = cust.fontFamily || '';
+  $('cust-fontsize').value = cust.fontSizeUI || 14;
+  $('cust-tabshape').value = cust.tabShape || 'rounded';
+  $('cust-tabwidth').value = cust.tabWidth || 220;
+  $('cust-density').value = cust.density || 'comfortable';
+  $('cust-iconsize').value = cust.iconSize || 18;
+  $('cust-greeting').value = cust.greetingName || '';
+  $('cust-searchstyle').value = cust.searchStyle || 'pill';
+}
+$('cust-save').onclick = async () => {
+  const cust = { ...(V3.customise || {}) };
+  for (const [key] of CUST_COLOURS) {
+    const input = $('cust-' + key);
+    cust[key] = input.dataset.cleared ? '' : input.value;
+  }
+  cust.fontFamily = $('cust-font').value.trim();
+  cust.fontSizeUI = Number($('cust-fontsize').value) || 14;
+  cust.tabShape = $('cust-tabshape').value;
+  cust.tabWidth = Number($('cust-tabwidth').value) || 220;
+  cust.density = $('cust-density').value;
+  cust.iconSize = Number($('cust-iconsize').value) || 18;
+  cust.greetingName = $('cust-greeting').value.trim();
+  cust.searchStyle = $('cust-searchstyle').value;
+  await save('customise', cust);
+  alert('Customisation applied. Watch the toolbar and tabs.');
+};
+$('cust-reset').onclick = async () => {
+  const cust = { ...(V3.customise || {}) };
+  for (const [key] of CUST_COLOURS) cust[key] = '';
+  await save('customise', cust);
+  renderCustomise();
+};
+gooseInternal.data().then(d => { applyTheme(d.settings); V3 = d.v3 || {}; render(); renderCustomise(); });
+</script></body></html>

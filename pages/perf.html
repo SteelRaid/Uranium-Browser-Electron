@@ -1,0 +1,133 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Performance test</title>
+<link rel="stylesheet" href="internal.css">
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:16px 0}
+.big{font-size:40px;font-weight:600}
+canvas#gl{width:100%;height:260px;background:#000;border-radius:10px}
+video#vid{width:100%;border-radius:10px;background:#000}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:300px;overflow:auto}
+</style></head><body>
+<h1>Performance test</h1>
+<p class="sub">On a low-RAM PC (for example 2 GB), turn on <b>Lite Mode</b> in Settings &gt; System and performance first, then restart. Run this on your PC and screenshot the results. For games set
+Settings &gt; System and performance &gt; Performance mode = <b>Maximum performance</b>,
+then restart the browser. If YouTube still lags, try turning <b>AV1</b> off there
+(many PCs decode VP9/H.264 in hardware but AV1 in software).</p>
+<div class="grid">
+ <div class="card"><h3>WebGL FPS</h3><div class="big" id="fps">measuring</div>
+  <div class="sub" id="glinfo"></div></div>
+ <div class="card"><h3>Frame time</h3><div class="big" id="ft">-</div>
+  <div class="sub">average ms per frame, last 120 frames</div></div>
+ <div class="card"><h3>Input latency estimate</h3><div class="big" id="lat">click</div>
+  <div class="sub">click anywhere; event-to-paint estimate</div></div>
+ <div class="card"><h3>Video dropped frames</h3><div class="big" id="drop">-</div>
+  <div class="sub" id="dropinfo">plays a sample clip; total / dropped</div></div>
+</div>
+<div class="card"><h3>WebGL cube</h3><canvas id="gl" width="960" height="520"></canvas></div>
+<div class="card"><h3>Video decode test</h3>
+<video id="vid" controls muted loop playsinline
+ src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video>
+<div class="sub" id="codecs"></div></div>
+<div class="card"><h3>GPU and flags</h3><pre id="gpu">loading</pre></div>
+<div class="card"><h3>Blank white page? GPU safe mode</h3>
+<p class="sub" id="safe-status">Checking...</p>
+<p class="sub">Safe mode restarts Uranium Browser with hardware acceleration fully disabled
+(--disable-gpu). Balanced mode already avoids the aggressive GPU flags; only
+Maximum performance enables them. If the browser UI ever disappears, press
+<b>Ctrl+Shift+U</b> to reset the layout and bring the toolbars back.</p>
+<button class="btn" id="safe-on">Enable GPU safe mode (restart after)</button>
+<button class="btn" id="safe-off">Clear GPU safe mode</button>
+<h3 style="margin-top:18px">Recovery log</h3><pre id="recovery">none</pre></div>
+<script src="../icons.js"></script><script src="internal.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// WebGL cube
+(function(){
+ const c=$('gl'), gl=c.getContext('webgl',{powerPreference:'high-performance'});
+ if(!gl){$('fps').textContent='no WebGL';return;}
+ const dbg=gl.getExtension('WEBGL_debug_renderer_info');
+ $('glinfo').textContent=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'renderer hidden';
+ const vs='attribute vec3 p;attribute vec3 col;varying vec3 v;uniform mat4 m;void main(){v=col;gl_Position=m*vec4(p,1.);}';
+ const fs='precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1.);}';
+ const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x;};
+ const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+ const V=[];const faces=[[[0,0,1],[1,0,0]],[ [0,0,-1],[0,1,0]],[[1,0,0],[0,0,1]],[[-1,0,0],[1,1,0]],[[0,1,0],[0,1,1]],[[0,-1,0],[1,0,1]]];
+ for(const [n,col] of faces){const u=Math.abs(n[1])? [1,0,0]:[0,1,0];
+  const w=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
+  const q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+  for(const [a,b] of q)V.push(n[0]+u[0]*a+w[0]*b,n[1]+u[1]*a+w[1]*b,n[2]+u[2]*a+w[2]*b,...col);}
+ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);
+ const lp=gl.getAttribLocation(pr,'p'),lc=gl.getAttribLocation(pr,'col'),lm=gl.getUniformLocation(pr,'m');
+ gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,3,gl.FLOAT,false,24,0);
+ gl.enableVertexAttribArray(lc);gl.vertexAttribPointer(lc,3,gl.FLOAT,false,24,12);
+ gl.enable(gl.DEPTH_TEST);
+ let frames=[],last=performance.now(),t0=last;
+ function frame(now){
+  const dt=now-last;last=now;frames.push(dt);if(frames.length>120)frames.shift();
+  const t=(now-t0)/1000,a=t*0.9,b=t*0.6,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+  const m=new Float32Array([ca,sa*sb,-sa*cb,0, 0,cb,sb,0, sa,-ca*sb,ca*cb,0, 0,0,-4.2,1]);
+  const f=1/Math.tan(0.6),asp=c.width/c.height;
+  const p=new Float32Array([f/asp,0,0,0, 0,f,0,0, 0,0,-1.02,-1, 0,0,-0.2,0]);
+  const out=new Float32Array(16);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=p[k*4+j]*m[i*4+k];out[i*4+j]=s;}
+  gl.viewport(0,0,c.width,c.height);gl.clearColor(0.05,0.05,0.08,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(lm,false,out);gl.drawArrays(gl.TRIANGLES,0,36);
+  if(frames.length>=30){const avg=frames.reduce((x,y)=>x+y,0)/frames.length;
+   $('fps').textContent=Math.round(1000/avg)+' fps';$('ft').textContent=avg.toFixed(1)+' ms';}
+  requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+})();
+// Input latency
+document.addEventListener('pointerdown',e=>{
+ const start=e.timeStamp;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  $('lat').textContent=Math.max(0,Math.round(performance.now()-start))+' ms';
+ }));
+});
+// Video stats + codecs
+(function(){
+ const v=$('vid');v.play().catch(()=>{});
+ setInterval(()=>{
+  if(v.getVideoPlaybackQuality){const q=v.getVideoPlaybackQuality();
+   $('drop').textContent=q.droppedVideoFrames+' / '+q.totalVideoFrames;
+   $('dropinfo').textContent='dropped / total frames; '+(v.videoWidth||0)+'x'+(v.videoHeight||0);}
+ },1000);
+ const tests={'AV1':'video/mp4; codecs="av01.0.05M.08"','VP9':'video/webm; codecs="vp9"',
+  'H.264':'video/mp4; codecs="avc1.640028"','HEVC':'video/mp4; codecs="hvc1.1.6.L93.B0"'};
+ $('codecs').textContent=Object.entries(tests).map(([k,m])=>
+  k+': '+(window.MediaSource&&MediaSource.isTypeSupported(m)?'supported':'not supported')).join('  |  ');
+})();
+(async()=>{
+ try{
+  const r=await gooseInternal.action('v3:perf-data');
+  const lines=[];
+  lines.push('Lite Mode: '+(r.settings.liteMode?'ON (low-RAM preset)':'off')+
+    ' | Total RAM: '+(r.settings.totalRamGB||'?')+' GB');
+  lines.push('Performance mode: '+r.settings.perfMode+
+    ' | Hardware acceleration: '+(r.settings.hardwareAcceleration?'on':'OFF')+
+    ' | AV1: '+(r.settings.av1?'on':'off (prefer VP9/H.264)')+
+    ' | Memory saver: '+r.settings.memorySaverLevel+
+    ' | Energy saver: '+(r.settings.energySaver?'on':'off'));
+  lines.push('Flags applied at launch: '+JSON.stringify(r.flags));
+  lines.push('Chromium '+r.versions.chrome+' / Electron '+r.versions.electron+
+    ' on '+r.platform+' '+r.arch);
+  if(r.gpu&&r.gpu.auxAttributes)lines.push('GPU: '+JSON.stringify(r.gpu.auxAttributes,null,1));
+  if(r.gpu&&r.gpu.featureStatus)lines.push('Feature status: '+JSON.stringify(r.gpu.featureStatus,null,1));
+  lines.push('Processes: '+r.metrics.map(m=>m.type+' '+m.cpu+'% cpu '+m.memMB+'MB').join('; '));
+  $('gpu').textContent=lines.join('\n');
+  $('safe-status').textContent=r.gpuSafeMode
+    ? 'GPU safe mode is ON for the next launch (hardware acceleration disabled).'
+    : 'GPU safe mode is off. Aggressive GPU flags: '+(r.flags.riskyGpuFlags?'ON (Maximum performance)':'off (safe defaults)');
+  $('recovery').textContent=(r.recoveryLog&&r.recoveryLog.length)
+    ? r.recoveryLog.map(x=>new Date(x.time).toLocaleString()+'  '+x.event+'  '+x.details).join('\n')
+    : 'none';
+ }catch(e){$('gpu').textContent='GPU info unavailable: '+e.message;}
+})();
+$('safe-on').onclick=async()=>{const r=await gooseInternal.action('v3:gpu-safe-mode',true);
+ $('safe-status').textContent=r.note;};
+$('safe-off').onclick=async()=>{const r=await gooseInternal.action('v3:gpu-safe-mode',false);
+ $('safe-status').textContent=r.note;};
+</script></body></html>

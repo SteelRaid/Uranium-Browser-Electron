@@ -1,0 +1,88 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Dark Reader</title>
+<link rel="stylesheet" href="internal.css"></head><body><main>
+<h1><span data-icon="moon" data-size="26"></span> Dark Reader</h1>
+<section class="card"><h2>Real Dark Reader extension (built in)</h2>
+<p class="muted" id="ext-status">Loading...</p>
+<label class="switch-row"><span>Enable Dark Reader extension
+<span class="hint">Official Dark Reader from its GitHub release (MIT licence, included).
+When on, it darkens websites itself; keep the built-in engine below off to avoid double-darkening.</span></span>
+<input type="checkbox" id="ext-toggle"></label>
+</section>
+<section class="card"><h2>Built-in dark-mode engine</h2>
+<label class="switch-row"><span>Enable on all sites
+<span class="hint">Shortcut: Alt+Shift+D. Per-site list below overrides.</span></span>
+<input type="checkbox" id="dm-enabled"></label>
+<div class="field"><label>Mode</label>
+<select id="dm-mode"><option value="dynamic">Dynamic (recolour)</option>
+<option value="filter">Filter (invert)</option>
+<option value="static">Static (dark background)</option></select></div>
+<div class="field"><label>Brightness <span id="dm-brightness-val"></span></label>
+<input type="range" id="dm-brightness" min="50" max="130" style="width:280px"></div>
+<div class="field"><label>Contrast <span id="dm-contrast-val"></span></label>
+<input type="range" id="dm-contrast" min="50" max="140" style="width:280px"></div>
+<div class="field"><label>Sepia <span id="dm-sepia-val"></span></label>
+<input type="range" id="dm-sepia" min="0" max="100" style="width:280px"></div>
+<label class="switch-row"><span>Schedule by time</span>
+<input type="checkbox" id="dm-schedule"></label>
+<div class="field"><label>From hour / to hour</label>
+<input type="number" id="dm-start" min="0" max="23" style="width:80px">
+<input type="number" id="dm-end" min="0" max="23" style="width:80px"></div>
+<div class="field"><label>Always-dark sites (one domain per line)</label>
+<textarea id="dm-sites" rows="4" style="width:70%" placeholder="example.com"></textarea></div>
+<button class="btn primary" id="dm-save">Save dark-mode settings</button>
+<span class="muted" id="dm-status"></span>
+</section>
+</main>
+<script src="../icons.js"></script><script src="internal.js"></script>
+<script>
+let V3 = {};
+const $ = id => document.getElementById(id);
+function slider(id) {
+  const el = $(id), val = $(id + '-val');
+  const paint = () => { val.textContent = el.value + '%'; };
+  el.addEventListener('input', paint); paint();
+}
+gooseInternal.data().then(d => {
+  applyTheme(d.settings); V3 = d.v3 || {};
+  const info = (d.builtinExtensions || {}).darkreader || {};
+  $('ext-status').textContent = 'Dark Reader ' + (info.version || '') +
+    ' (Manifest V' + (info.manifestVersion || '?') + ') — ' +
+    (info.loaded ? 'loaded and active.' : info.enabled
+      ? 'enabled but not loaded' + (info.error ? ': ' + info.error : '.')
+      : 'currently off.');
+  $('ext-toggle').checked = !!info.enabled;
+  const dm = V3.darkMode || {};
+  $('dm-enabled').checked = !!dm.enabled;
+  $('dm-mode').value = dm.mode || 'dynamic';
+  $('dm-brightness').value = dm.brightness || 100;
+  $('dm-contrast').value = dm.contrast || 100;
+  $('dm-sepia').value = dm.sepia || 0;
+  $('dm-schedule').checked = !!dm.schedule;
+  $('dm-start').value = dm.startHour ?? 19;
+  $('dm-end').value = dm.endHour ?? 7;
+  $('dm-sites').value = (dm.sites || []).join('\n');
+  slider('dm-brightness'); slider('dm-contrast'); slider('dm-sepia');
+  paintIcons();
+});
+$('ext-toggle').onchange = async () => {
+  const r = await gooseInternal.action('v3:builtin-set',
+    { id: 'darkreader', enabled: $('ext-toggle').checked });
+  const info = r && r.builtin && r.builtin.darkreader;
+  $('ext-status').textContent = info && info.loaded
+    ? 'Dark Reader ' + info.version + ' loaded and active. Reload open pages.'
+    : 'Dark Reader ' + ($('ext-toggle').checked ? 'enabled (reload pages).' : 'off.');
+};
+$('dm-save').onclick = async () => {
+  const dm = {
+    enabled: $('dm-enabled').checked, mode: $('dm-mode').value,
+    brightness: Number($('dm-brightness').value),
+    contrast: Number($('dm-contrast').value),
+    sepia: Number($('dm-sepia').value),
+    schedule: $('dm-schedule').checked,
+    startHour: Number($('dm-start').value), endHour: Number($('dm-end').value),
+    sites: $('dm-sites').value.split('\n').map(s => s.trim()).filter(Boolean),
+  };
+  await gooseInternal.action('v3:set', { key: 'darkMode', value: dm });
+  $('dm-status').textContent = 'Saved. Reload open pages to apply.';
+};
+</script></body></html>
